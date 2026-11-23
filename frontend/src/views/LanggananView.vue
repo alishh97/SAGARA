@@ -80,6 +80,9 @@ async function upgrade(paket) {
 
 const URUTAN = ['GRATIS', 'HOBI', 'PEMBUDIDAYA']
 const bisaDibeli = (p) => p.harga > 0 && URUTAN.indexOf(p.kode) >= URUTAN.indexOf(data.value.paket)
+const hampirBerakhir = computed(
+  () => data.value?.berakhir && new Date(data.value.berakhir) - new Date() <= 7 * 24 * 60 * 60 * 1000
+)
 const formatTanggal = (t) => new Date(t).toLocaleDateString('id-ID', { dateStyle: 'medium' })
 const labelStatus = { SUKSES: 'Berhasil', MENUNGGU: 'Menunggu', GAGAL: 'Gagal' }
 const warnaStatus = { SUKSES: 'bg-success/10 text-success', MENUNGGU: 'bg-warning/15 text-text', GAGAL: 'bg-error/10 text-error' }
@@ -156,13 +159,23 @@ const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
             <li>✓ <b>{{ p.foto }}</b> analisis foto per hari</li>
           </ul>
           <div class="mt-auto pt-6">
-            <p v-if="p.kode === data.paket && !p.harga" class="rounded-lg bg-bg py-2.5 text-center text-sm font-semibold">
-              Paket saat ini
-            </p>
+            <!-- Kartu paket yang sedang dipakai selalu ditandai sama, baik gratis maupun berbayar -->
+            <template v-if="p.kode === data.paket">
+              <div class="rounded-lg bg-bg py-2.5 text-center">
+                <p class="text-sm font-semibold">Paket saat ini</p>
+                <p v-if="data.berakhir" class="text-xs text-text-muted">Aktif hingga {{ formatTanggal(data.berakhir) }}</p>
+              </div>
+              <!-- Tombol perpanjang baru muncul saat masa aktif tinggal 7 hari atau kurang -->
+              <button v-if="hampirBerakhir" :disabled="paketDiproses !== null"
+                class="mt-2 w-full rounded-lg border border-primary py-2.5 font-semibold text-primary disabled:opacity-60"
+                @click="upgrade(p)">
+                {{ paketDiproses === p.kode ? 'Membuka pembayaran...' : 'Perpanjang 30 hari' }}
+              </button>
+            </template>
             <button v-else-if="bisaDibeli(p)" :disabled="paketDiproses !== null"
               class="w-full rounded-lg bg-primary py-2.5 font-semibold text-white disabled:opacity-60"
               @click="upgrade(p)">
-              {{ paketDiproses === p.kode ? 'Membuka pembayaran...' : p.kode === data.paket ? 'Perpanjang 30 hari' : 'Upgrade' }}
+              {{ paketDiproses === p.kode ? 'Membuka pembayaran...' : 'Upgrade' }}
             </button>
           </div>
         </div>
