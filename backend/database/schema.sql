@@ -69,3 +69,15 @@ CREATE TABLE analisis_foto (
 
 
 
+
+CREATE TABLE IF NOT EXISTS langganan (
+  id_langganan SERIAL PRIMARY KEY,
+  id_pengguna INT NOT NULL REFERENCES pengguna(id_pengguna) ON DELETE CASCADE,
+  paket VARCHAR(15) NOT NULL,
+  nominal INT NOT NULL,
+  order_id VARCHAR(60) UNIQUE NOT NULL,
+  status_pembayaran VARCHAR(10) NOT NULL DEFAULT 'MENUNGGU',
+  tanggal_mulai TIMESTAMP,
+  tanggal_berakhir TIMESTAMP,
+  dibuat_pada TIMESTAMP DEFAULT NOW()
+);

@@ -52,6 +52,23 @@ pool
   .query("ALTER TABLE pengguna ADD COLUMN IF NOT EXISTS paket VARCHAR(15) NOT NULL DEFAULT 'GRATIS'")
   .catch((err) => console.error('Gagal memperbarui tabel pengguna:', err.message));
 
+// Tabel riwayat langganan (UC-18): satu baris untuk setiap transaksi upgrade
+pool
+  .query(
+    `CREATE TABLE IF NOT EXISTS langganan (
+       id_langganan SERIAL PRIMARY KEY,
+       id_pengguna INT NOT NULL REFERENCES pengguna(id_pengguna) ON DELETE CASCADE,
+       paket VARCHAR(15) NOT NULL,
+       nominal INT NOT NULL,
+       order_id VARCHAR(60) UNIQUE NOT NULL,
+       status_pembayaran VARCHAR(10) NOT NULL DEFAULT 'MENUNGGU',
+       tanggal_mulai TIMESTAMP,
+       tanggal_berakhir TIMESTAMP,
+       dibuat_pada TIMESTAMP DEFAULT NOW()
+     )`
+  )
+  .catch((err) => console.error('Gagal membuat tabel langganan:', err.message));
+
 // Membuat akun admin dari .env (ADMIN_EMAIL dan ADMIN_PASSWORD) jika belum ada.
 // Admin dipegang pengembang, jadi tidak ada halaman registrasi admin.
 async function siapkanAdmin() {

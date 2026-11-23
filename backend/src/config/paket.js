@@ -7,12 +7,25 @@ const PAKET = {
   PEMBUDIDAYA: { kode: 'PEMBUDIDAYA', nama: 'Pembudidaya', harga: 79999, wadah: 20, chat: 100, foto: 30 },
 };
 
-// Mengambil paket aktif pengguna. Akun premium lama yang belum punya paket dianggap paket Hobi.
+// Mengambil paket aktif pengguna. Langganan yang sudah lewat 30 hari otomatis kembali ke paket Gratis.
 async function ambilPaketPengguna(idPengguna) {
-  const hasil = await pool.query('SELECT status_akun, paket FROM pengguna WHERE id_pengguna = $1', [idPengguna]);
+  const hasil = await pool.query(
+    `SELECT p.status_akun, p.paket,
+            (SELECT MAX(l.tanggal_berakhir) FROM langganan l
+             WHERE l.id_pengguna = p.id_pengguna AND l.status_pembayaran = 'SUKSES') AS berakhir
+     FROM pengguna p WHERE p.id_pengguna = $1`,
+    [idPengguna]
+  );
   const akun = hasil.rows[0];
-  if (!akun || akun.status_akun !== 'PREMIUM') return PAKET.GRATIS;
-  return PAKET[akun.paket] && akun.paket !== 'GRATIS' ? PAKET[akun.paket] : PAKET.HOBI;
+  if (!akun || akun.status_akun !== 'PREMIUM') return { ...PAKET.GRATIS, berakhir: null };
+
+  if (akun.berakhir && new Date(akun.berakhir) < new Date()) {
+    await pool.query("UPDATE pengguna SET status_akun = 'GRATIS', paket = 'GRATIS' WHERE id_pengguna = $1", [idPengguna]);
+    return { ...PAKET.GRATIS, berakhir: null };
+  }
+  // Akun premium lama tanpa data paket dianggap paket Hobi
+  const paket = PAKET[akun.paket] && akun.paket !== 'GRATIS' ? PAKET[akun.paket] : PAKET.HOBI;
+  return { ...paket, berakhir: akun.berakhir };
 }
 
 module.exports = { PAKET, ambilPaketPengguna };
