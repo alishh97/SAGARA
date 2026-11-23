@@ -8,6 +8,7 @@ CREATE TABLE pengguna (
   kata_sandi_hash VARCHAR(255) NOT NULL,
   peran VARCHAR(10) NOT NULL DEFAULT 'PENGGUNA' CHECK (peran IN ('PENGGUNA', 'ADMIN')),
   status_akun VARCHAR(10) NOT NULL DEFAULT 'GRATIS' CHECK (status_akun IN ('GRATIS', 'PREMIUM')),
+  paket VARCHAR(15) NOT NULL DEFAULT 'GRATIS',
   tanggal_daftar TIMESTAMP DEFAULT NOW()
 );
 

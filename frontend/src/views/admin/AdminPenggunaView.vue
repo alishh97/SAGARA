@@ -85,7 +85,7 @@ const formatTanggal = (t) => new Date(t).toLocaleDateString('id-ID', { dateStyle
             <td class="px-5 py-3">
               <span :class="['rounded-full px-3 py-0.5 text-xs font-semibold',
                 p.status_akun === 'PREMIUM' ? 'bg-primary text-white' : 'bg-bg text-text']">
-                {{ p.status_akun === 'PREMIUM' ? 'Premium' : 'Gratis' }}
+                {{ p.status_akun === 'PREMIUM' ? `Premium · ${p.paket === 'PEMBUDIDAYA' ? 'Pembudidaya' : 'Hobi'}` : 'Gratis' }}
               </span>
             </td>
             <td class="px-5 py-3">{{ p.jumlah_wadah }}</td>

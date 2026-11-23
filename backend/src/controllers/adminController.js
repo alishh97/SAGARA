@@ -38,7 +38,7 @@ async function daftarPengguna(req, res) {
 
   try {
     const hasil = await pool.query(
-      `SELECT p.id_pengguna, p.nama, p.email, p.status_akun, p.tanggal_daftar,
+      `SELECT p.id_pengguna, p.nama, p.email, p.status_akun, p.paket, p.tanggal_daftar,
               (SELECT COUNT(*) FROM wadah w WHERE w.id_pengguna = p.id_pengguna) AS jumlah_wadah
        FROM pengguna p
        WHERE p.peran = 'PENGGUNA' AND ($1::text IS NULL OR p.status_akun = $1)

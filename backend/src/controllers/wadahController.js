@@ -1,20 +1,18 @@
 const pool = require('../config/db');
+const { ambilPaketPengguna } = require('../config/paket');
 
 const JENIS_WADAH = ['AKUARIUM', 'KOLAM'];
 const TUJUAN = ['PEMELIHARAAN', 'BREEDING'];
 
-// Batas wadah per jenis akun (SRS Tabel 2.1). Akun premium nanti dibaca dari paket di tabel Langganan.
-const BATAS_WADAH = { GRATIS: 3, PREMIUM: 20 };
-
 // bolehTambahWadah(): memeriksa jumlah wadah terhadap batas akun
 async function periksaKuotaWadah(idPengguna) {
-  const akun = await pool.query('SELECT status_akun FROM pengguna WHERE id_pengguna = $1', [idPengguna]);
-  const statusAkun = akun.rows[0].status_akun;
+  const paket = await ambilPaketPengguna(idPengguna);
+  const statusAkun = paket.kode === 'GRATIS' ? 'GRATIS' : 'PREMIUM';
   const jumlah = await pool.query('SELECT COUNT(*) FROM wadah WHERE id_pengguna = $1', [idPengguna]);
 
   const terpakai = Number(jumlah.rows[0].count);
-  const batas = BATAS_WADAH[statusAkun];
-  return { statusAkun, terpakai, batas, boleh: terpakai < batas };
+  const batas = paket.wadah;
+  return { statusAkun, paket: paket.kode, namaPaket: paket.nama, terpakai, batas, boleh: terpakai < batas };
 }
 
 function pesanKuotaPenuh(statusAkun) {
@@ -212,4 +210,12 @@ async function hapusWadah(req, res) {
   }
 }
 
-module.exports = { cekKuotaWadah, tambahWadah, lihatDaftarWadah, lihatDetailWadah, editWadah, hapusWadah };
+module.exports = {
+  periksaKuotaWadah,
+  cekKuotaWadah,
+  tambahWadah,
+  lihatDaftarWadah,
+  lihatDetailWadah,
+  editWadah,
+  hapusWadah,
+};

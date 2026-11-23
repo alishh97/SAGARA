@@ -2,7 +2,7 @@ const pool = require('../config/db');
 const { kirimPromptChat } = require('../services/geminiAPIService');
 
 // Batas chat per hari (SRS Tabel 2.1). Akun premium nanti dibaca dari paket di tabel Langganan.
-const BATAS_CHAT_HARIAN = { GRATIS: 10, PREMIUM: 30 };
+const { ambilPaketPengguna } = require('../config/paket');
 const JUMLAH_RIWAYAT_KONTEKS = 6; // jumlah pesan terakhir yang ikut dikirim sebagai konteks
 
 const INSTRUKSI_SISTEM = `Kamu adalah asisten SAGARA untuk pemeliharaan dan breeding hewan air.
@@ -90,8 +90,7 @@ async function kirimPesan(req, res) {
       return res.status(404).json({ pesan: 'Wadah tidak ditemukan' });
     }
 
-    const akun = await pool.query('SELECT status_akun FROM pengguna WHERE id_pengguna = $1', [req.idPengguna]);
-    const batas = BATAS_CHAT_HARIAN[akun.rows[0].status_akun];
+    const batas = (await ambilPaketPengguna(req.idPengguna)).chat;
     const terpakai = await hitungChatHariIni(req.idPengguna);
     if (terpakai >= batas) {
       return res.status(403).json({ pesan: 'Kuota chat hari ini sudah habis', terpakai, batas });
@@ -191,4 +190,4 @@ async function ringkasanRiwayat(req, res) {
   }
 }
 
-module.exports = { kirimPesan, lihatRiwayatChat, hapusRiwayatChat, ringkasanRiwayat };
+module.exports = { kirimPesan, lihatRiwayatChat, hapusRiwayatChat, ringkasanRiwayat, hitungChatHariIni };

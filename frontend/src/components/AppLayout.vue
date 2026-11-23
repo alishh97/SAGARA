@@ -10,10 +10,9 @@ const menu = [
   { label: 'Chatbot', to: '/chatbot' },
   { label: 'Analisis Foto', to: '/analisis-foto' },
   { label: 'Riwayat', to: '/riwayat' },
+  { label: 'Langganan', to: '/langganan' },
   { label: 'Profil', to: '/profil' },
 ]
-// Fitur di luar cakupan UTS, ditampilkan sebagai rencana pengembangan
-const menuSegera = ['Langganan']
 
 // UC-03: Logout
 function keluar() {
@@ -33,9 +32,6 @@ function keluar() {
           exact-active-class="!bg-primary-light font-semibold !text-text">
           {{ m.label }}
         </RouterLink>
-        <span v-for="m in menuSegera" :key="m" class="cursor-not-allowed px-4 py-2.5 text-text-muted/50">
-          {{ m }} <span class="text-xs">(segera)</span>
-        </span>
       </nav>
       <div class="mt-auto border-t border-border pt-4">
         <RouterLink to="/profil" class="block px-4 py-2 text-sm text-text-muted hover:text-primary">

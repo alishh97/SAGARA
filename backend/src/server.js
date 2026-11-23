@@ -16,6 +16,9 @@ app.use('/api/wadah', wadahRoutes);
 const chatRoutes = require('./routes/chat');
 app.use('/api/chat', chatRoutes);
 
+const langgananRoutes = require('./routes/langganan');
+app.use('/api/langganan', langgananRoutes);
+
 const akunRoutes = require('./routes/akun');
 app.use('/api/akun', akunRoutes);
 
@@ -43,6 +46,11 @@ app.get('/api/health', async (req, res) => {
 pool
   .query('ALTER TABLE log_penggunaan_ai ADD COLUMN IF NOT EXISTS jumlah_token INT NOT NULL DEFAULT 0')
   .catch((err) => console.error('Gagal memperbarui tabel log_penggunaan_ai:', err.message));
+
+// Kolom paket langganan pengguna (GRATIS, HOBI, PEMBUDIDAYA)
+pool
+  .query("ALTER TABLE pengguna ADD COLUMN IF NOT EXISTS paket VARCHAR(15) NOT NULL DEFAULT 'GRATIS'")
+  .catch((err) => console.error('Gagal memperbarui tabel pengguna:', err.message));
 
 // Membuat akun admin dari .env (ADMIN_EMAIL dan ADMIN_PASSWORD) jika belum ada.
 // Admin dipegang pengembang, jadi tidak ada halaman registrasi admin.

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, RouterLink } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
@@ -57,8 +57,9 @@ function bukaChat(idWadah) {
       <div>
         <h1 class="text-3xl font-bold">Wadah Saya</h1>
         <p v-if="kuota" class="mt-1 text-text-muted">
-          Paket {{ kuota.statusAkun === 'GRATIS' ? 'Gratis' : 'Premium' }} ·
-          {{ kuota.terpakai }} dari {{ kuota.batas }} wadah terpakai
+          Paket {{ kuota.namaPaket }} ·
+          {{ kuota.terpakai }} dari {{ kuota.batas }} wadah terpakai ·
+          <RouterLink to="/langganan" class="font-semibold text-primary">Lihat kuota</RouterLink>
         </p>
       </div>
       <button class="rounded-lg bg-primary px-5 py-2.5 font-semibold text-white" @click="tambahWadah">
@@ -66,7 +67,10 @@ function bukaChat(idWadah) {
       </button>
     </div>
 
-    <p v-if="pesanKuota" class="mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm">{{ pesanKuota }}</p>
+    <p v-if="pesanKuota" class="mt-4 rounded-lg bg-accent-soft px-4 py-3 text-sm">
+      {{ pesanKuota }}
+      <RouterLink to="/langganan" class="ml-1 font-semibold text-primary">Lihat paket</RouterLink>
+    </p>
     <p v-if="pesanError" class="mt-6 rounded-lg bg-error/10 px-4 py-3 text-error">{{ pesanError }}</p>
     <p v-else-if="memuat" class="mt-6 text-text-muted">Memuat wadah...</p>
 

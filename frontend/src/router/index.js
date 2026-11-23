@@ -10,6 +10,7 @@ import AnalisisFotoView from '@/views/AnalisisFotoView.vue'
 import RiwayatView from '@/views/RiwayatView.vue'
 import RiwayatDetailView from '@/views/RiwayatDetailView.vue'
 import ProfilView from '@/views/ProfilView.vue'
+import LanggananView from '@/views/LanggananView.vue'
 import AdminLoginView from '@/views/admin/AdminLoginView.vue'
 import AdminStatistikView from '@/views/admin/AdminStatistikView.vue'
 import AdminPenggunaView from '@/views/admin/AdminPenggunaView.vue'
@@ -30,6 +31,7 @@ const router = createRouter({
     { path: '/riwayat', component: RiwayatView },
     { path: '/riwayat/:idWadah', component: RiwayatDetailView },
     { path: '/profil', component: ProfilView },
+    { path: '/langganan', component: LanggananView },
     // Panel admin (view-only)
     { path: '/admin/login', component: AdminLoginView, meta: { tamu: true, admin: true } },
     { path: '/admin', redirect: '/admin/statistik' },
