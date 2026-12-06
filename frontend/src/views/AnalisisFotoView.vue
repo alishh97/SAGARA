@@ -2,6 +2,10 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import PesanError from '@/components/PesanError.vue'
+import PageCard from '@/components/PageCard.vue'
+import WadahKosong from '@/components/WadahKosong.vue'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
@@ -16,8 +20,15 @@ const hasil = ref(null)
 const pesanError = ref('')
 const sisaKuota = ref(null)
 
+const gagalMuat = ref('')
 onMounted(async () => {
-  if (wadahStore.daftar.length === 0) await wadahStore.muatDaftar().catch(() => {})
+  // Pengecekan mode jelajah akan ditambahkan di tahap mode jelajah
+  if (wadahStore.daftar.length > 0) return
+  try {
+    await wadahStore.muatDaftar()
+  } catch (err) {
+    gagalMuat.value = err.pesan || 'Gagal memuat daftar wadah, silakan coba lagi nanti'
+  }
 })
 
 // validasiFoto() di sisi klien; server tetap memeriksa ulang dari isi berkas
@@ -35,6 +46,11 @@ function pilihFoto(berkas) {
   }
   foto.value = berkas
   pratinjau.value = URL.createObjectURL(berkas)
+}
+
+// Membuka pemilih berkas (modal ajakan login untuk mode jelajah akan ditambahkan di tahapnya)
+function bukaPemilih() {
+  inputFoto.value.click()
 }
 
 function saatDilepas(e) {
@@ -78,91 +94,94 @@ const bersihkan = (teks) => teks.replace(/\*\*/g, '').replace(/^\s*\* /gm, '• 
 
 <template>
   <AppLayout>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-3xl font-bold">Analisis Foto</h1>
-        <p class="mt-1 text-text-muted">Unggah foto hewan atau wadah untuk dianalisis</p>
+    <PageCard judul="Analisis Foto" deskripsi="Unggah foto hewan atau wadah, nanti aku bantu lihat kondisinya">
+      <template v-if="wadahStore.daftar.length" #aksi>
+        <label class="block w-full sm:w-auto">
+          <span class="text-sm font-semibold">Wadah aktif</span>
+          <select :value="wadahStore.idWadahAktif" @change="gantiWadah" class="mt-1 block min-h-11 w-full rounded-lg border border-border bg-white px-4 py-2.5 sm:w-56">
+            <option v-for="w in wadahStore.daftar" :key="w.id_wadah" :value="w.id_wadah">{{ w.nama_wadah }}</option>
+          </select>
+        </label>
+      </template>
+
+      <!-- Keterangan di awal: hasil analisis hanya edukasi awal (UC-13 langkah 1).
+           Selalu tampil di atas, juga saat belum punya wadah atau data gagal dimuat (seperti versi IPPL lama). -->
+      <div class="mb-5 rounded-xl border border-border bg-accent-soft/60 px-4 py-4 sm:px-5">
+        <p class="font-semibold">Hasil analisis bersifat edukasi awal</p>
+        <p class="mt-1 max-w-prose text-sm">
+          Analisis foto membantu mengenali indikasi kondisi hewan dan air, tetapi bukan diagnosis profesional.
+          Untuk kasus serius seperti kematian massal atau dugaan penyakit menular, konsultasikan dengan ahli perikanan
+          atau dokter hewan akuatik.
+        </p>
       </div>
-      <label v-if="wadahStore.daftar.length" class="block">
-        <span class="text-sm font-semibold">Wadah aktif</span>
-        <select :value="wadahStore.idWadahAktif" @change="gantiWadah"
-          class="mt-1 block w-56 rounded-lg border border-border bg-white px-4 py-2.5">
-          <option v-for="w in wadahStore.daftar" :key="w.id_wadah" :value="w.id_wadah">{{ w.nama_wadah }}</option>
-        </select>
-      </label>
-    </div>
 
-    <!-- Keterangan di awal: hasil analisis hanya edukasi awal (UC-13 langkah 1) -->
-    <div class="mt-6 rounded-xl border border-border bg-accent-soft/60 px-5 py-4">
-      <p class="font-semibold">Hasil analisis bersifat edukasi awal</p>
-      <p class="mt-1 text-sm text-text-muted">
-        Analisis foto membantu mengenali indikasi kondisi hewan dan air, tetapi bukan diagnosis profesional.
-        Untuk kasus serius seperti kematian massal atau dugaan penyakit menular, konsultasikan dengan ahli perikanan
-        atau dokter hewan akuatik.
-      </p>
-    </div>
+      <EmptyState v-if="gagalMuat" ekspresi="bingung" judul="Waduh, data wadah gagal dimuat" :pesan="gagalMuat" />
 
-    <div v-if="!wadahStore.daftar.length" class="mt-6 rounded-xl border border-dashed border-border bg-white p-10 text-center">
-      <p class="font-semibold">Belum ada wadah</p>
-      <p class="mt-1 text-text-muted">Tambahkan wadah dulu sebelum menganalisis foto.</p>
-    </div>
+      <!-- Belum punya wadah: tombol Tambah wadah -->
+      <WadahKosong v-else-if="!wadahStore.daftar.length"
+        pesan="Tambahkan wadah dulu, ya. Hasil analisis foto disimpan per wadah." />
 
-    <div v-else class="mt-6 grid gap-5 lg:grid-cols-2">
-      <div class="space-y-5">
-        <div class="rounded-xl border border-border bg-white p-6">
-          <h2 class="text-lg font-semibold">Unggah foto</h2>
-          <div class="mt-4 flex h-64 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-border"
-            @click="inputFoto.click()" @dragover.prevent @drop.prevent="saatDilepas">
-            <img v-if="pratinjau" :src="pratinjau" alt="Pratinjau foto" class="h-full w-full object-contain" />
-            <div v-else class="text-center">
-              <p class="text-3xl text-primary">↑</p>
-              <p class="font-semibold">Tarik foto ke sini atau klik untuk memilih</p>
+      <template v-else>
+        <div class="grid gap-5 lg:grid-cols-2">
+          <div class="space-y-5">
+            <div class="rounded-xl border border-border p-4 sm:p-6">
+              <h2 class="text-lg font-semibold">Unggah foto</h2>
+              <!-- Area unggah berupa <button> supaya bisa dipakai dengan keyboard (Tab lalu Enter) -->
+              <button type="button" aria-describedby="ket-foto"
+                class="mt-4 flex h-56 w-full items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-border hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-64"
+                @click="bukaPemilih" @dragover.prevent @drop.prevent="saatDilepas">
+                <img v-if="pratinjau" :src="pratinjau" alt="Pratinjau foto" class="h-full w-full object-contain" />
+                <span v-else class="px-4 text-center">
+                  <i class="fa-solid fa-cloud-arrow-up text-3xl text-primary" aria-hidden="true"></i>
+                  <span class="mt-2 block font-semibold">Ketuk untuk memilih foto</span>
+                  <span class="hidden text-sm text-text-muted sm:block">atau tarik foto ke sini</span>
+                </span>
+              </button>
+              <input ref="inputFoto" type="file" accept="image/jpeg,image/png" class="hidden"
+                @change="pilihFoto($event.target.files[0])" />
+              <p id="ket-foto" class="mt-3 text-sm text-text-muted">Format JPG atau PNG, maksimal 5 MB</p>
+
+              <PesanError v-if="pesanError" :pesan="pesanError" class="mt-4" />
+
+              <div class="mt-5 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+                <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold border border-primary text-primary hover:bg-primary-light/30" @click="bukaPemilih">{{ foto ? 'Ganti foto' : 'Pilih foto' }}</button>
+                <button type="button" :disabled="menganalisis" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold bg-primary text-white hover:bg-primary/90 disabled:opacity-60"
+                  @click="analisis">{{ menganalisis ? 'Menganalisis...' : 'Analisis' }}</button>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-accent-soft p-4 sm:p-6">
+              <p class="font-semibold">Tips foto yang baik</p>
+              <ul class="mt-2 list-disc pl-5 text-sm">
+                <li>Ambil foto di tempat terang</li>
+                <li>Fokus pada ikan atau bagian yang bermasalah</li>
+                <li>Hindari pantulan cahaya di kaca</li>
+              </ul>
+              <p v-if="sisaKuota !== null" class="mt-3 text-sm">Sisa analisis foto hari ini: {{ sisaKuota }}</p>
             </div>
           </div>
-          <input ref="inputFoto" type="file" accept="image/jpeg,image/png" class="hidden"
-            @change="pilihFoto($event.target.files[0])" />
-          <p class="mt-3 text-sm text-text-muted">Format JPG atau PNG, maksimal 5 MB</p>
 
-          <p v-if="pesanError" class="mt-4 rounded-lg bg-error/10 px-4 py-2 text-sm text-error">{{ pesanError }}</p>
-
-          <div class="mt-5 flex justify-end gap-3">
-            <button class="rounded-lg border border-primary px-5 py-2.5 font-semibold text-primary"
-              @click="inputFoto.click()">{{ foto ? 'Ganti foto' : 'Pilih foto' }}</button>
-            <button :disabled="menganalisis" class="rounded-lg bg-primary px-6 py-2.5 font-semibold text-white disabled:opacity-60"
-              @click="analisis">{{ menganalisis ? 'Menganalisis...' : 'Analisis' }}</button>
+          <div class="rounded-xl border border-border p-4 sm:p-6" aria-live="polite">
+            <h2 class="text-lg font-semibold">Hasil analisis</h2>
+            <p v-if="menganalisis" class="mt-4 text-text-muted">AI sedang menganalisis foto, mohon tunggu...</p>
+            <p v-else-if="!hasil" class="mt-4 text-text-muted">Hasil analisis akan tampil di sini setelah foto dianalisis.</p>
+            <template v-else>
+              <p class="mt-1 text-sm text-text-muted">
+                {{ wadahStore.wadahAktif?.nama_wadah }} ·
+                {{ new Date(hasil.waktu_analisis).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}
+              </p>
+              <div class="mt-4 max-w-prose whitespace-pre-line">{{ bersihkan(hasil.hasil_analisis) }}</div>
+              <p class="mt-6 max-w-prose rounded-lg bg-accent-soft px-4 py-3 text-sm">
+                Hasil analisis bersifat indikatif dan edukasi awal, bukan diagnosis profesional.
+                Untuk kasus serius, konsultasikan ke ahli perikanan.
+              </p>
+              <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold bg-primary text-white hover:bg-primary/90 mt-5 w-full sm:w-auto" @click="tanyakanKeChatbot">
+                Tanyakan lebih lanjut ke chatbot
+              </button>
+            </template>
           </div>
         </div>
-
-        <div class="rounded-xl bg-accent-soft p-6">
-          <p class="font-semibold">Tips foto yang baik</p>
-          <ul class="mt-2 list-disc pl-5 text-sm">
-            <li>Ambil foto di tempat terang</li>
-            <li>Fokus pada ikan atau bagian yang bermasalah</li>
-            <li>Hindari pantulan cahaya di kaca</li>
-          </ul>
-          <p v-if="sisaKuota !== null" class="mt-3 text-sm text-text-muted">Sisa analisis foto hari ini: {{ sisaKuota }}</p>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-border bg-white p-6">
-        <h2 class="text-lg font-semibold">Hasil analisis</h2>
-        <p v-if="menganalisis" class="mt-4 text-text-muted">AI sedang menganalisis foto, mohon tunggu...</p>
-        <p v-else-if="!hasil" class="mt-4 text-text-muted">Hasil analisis akan tampil di sini setelah foto dianalisis.</p>
-        <template v-else>
-          <p class="mt-1 text-sm text-text-muted">
-            {{ wadahStore.wadahAktif?.nama_wadah }} ·
-            {{ new Date(hasil.waktu_analisis).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}
-          </p>
-          <div class="mt-4 whitespace-pre-line">{{ bersihkan(hasil.hasil_analisis) }}</div>
-          <p class="mt-6 rounded-lg bg-accent-soft px-4 py-3 text-sm">
-            Hasil analisis bersifat indikatif dan edukasi awal, bukan diagnosis profesional.
-            Untuk kasus serius, konsultasikan ke ahli perikanan.
-          </p>
-          <button class="mt-5 rounded-lg bg-primary px-5 py-2.5 font-semibold text-white" @click="tanyakanKeChatbot">
-            Tanyakan lebih lanjut ke chatbot
-          </button>
-        </template>
-      </div>
-    </div>
+      </template>
+    </PageCard>
   </AppLayout>
 </template>

@@ -2,6 +2,10 @@
 import { ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import PesanError from '@/components/PesanError.vue'
+import PageCard from '@/components/PageCard.vue'
+import WadahKosong from '@/components/WadahKosong.vue'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
@@ -13,7 +17,8 @@ const pesan = ref([])
 const detail = ref(null)
 const pertanyaan = ref('')
 const mengetik = ref(false)
-const pesanError = ref('')
+const gagalMuat = ref('') // error saat memuat halaman
+const pesanError = ref('') // error saat mengirim pertanyaan
 const sisaKuota = ref(null)
 const areaChat = ref(null)
 // Hasil analisis foto yang dibawa dari tombol "Tanyakan lebih lanjut ke chatbot"
@@ -22,11 +27,12 @@ const analisisDipilih = ref(null) // data hasil analisis yang ditampilkan di ata
 const analisisTerbuka = ref(false)
 
 onMounted(async () => {
+  // Pengecekan mode jelajah (tanpa data, tidak memanggil API) akan ditambahkan di tahap mode jelajah
   try {
     if (wadahStore.daftar.length === 0) await wadahStore.muatDaftar()
     await muatWadahAktif()
   } catch (err) {
-    pesanError.value = err.pesan || 'Gagal memuat data, silakan coba lagi nanti'
+    gagalMuat.value = err.pesan || 'Gagal memuat data, silakan coba lagi nanti'
   }
 })
 
@@ -99,100 +105,101 @@ const jam = (w) => new Date(w).toLocaleTimeString('id-ID', { hour: '2-digit', mi
 
 <template>
   <AppLayout>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-3xl font-bold">Chatbot</h1>
-        <p class="mt-1 text-text-muted">Tanya apa saja soal wadahmu</p>
-      </div>
-      <label v-if="wadahStore.daftar.length" class="block">
-        <span class="text-sm font-semibold">Wadah aktif</span>
-        <select :value="wadahStore.idWadahAktif" @change="gantiWadah"
-          class="mt-1 block w-56 rounded-lg border border-border bg-white px-4 py-2.5">
-          <option v-for="w in wadahStore.daftar" :key="w.id_wadah" :value="w.id_wadah">{{ w.nama_wadah }}</option>
-        </select>
-      </label>
-    </div>
+    <PageCard judul="Chatbot" deskripsi="Tanya apa saja soal wadahmu, aku jawab sesuai datanya">
+      <template v-if="wadahStore.daftar.length" #aksi>
+        <label class="block w-full sm:w-auto">
+          <span class="text-sm font-semibold">Wadah aktif</span>
+          <select :value="wadahStore.idWadahAktif" @change="gantiWadah" class="mt-1 block min-h-11 w-full rounded-lg border border-border bg-white px-4 py-2.5 sm:w-56">
+            <option v-for="w in wadahStore.daftar" :key="w.id_wadah" :value="w.id_wadah">{{ w.nama_wadah }}</option>
+          </select>
+        </label>
+      </template>
 
-    <div v-if="!wadahStore.daftar.length" class="mt-6 rounded-xl border border-dashed border-border bg-white p-10 text-center">
-      <p class="font-semibold">Belum ada wadah</p>
-      <p class="mt-1 text-text-muted">Tambahkan wadah dulu agar chatbot tahu konteksnya.</p>
-    </div>
+      <EmptyState v-if="gagalMuat" ekspresi="bingung" judul="Waduh, chatbot gagal dimuat" :pesan="gagalMuat" />
 
-    <div v-else class="mt-6 grid gap-5 lg:grid-cols-[1fr_20rem]">
-      <!-- Jendela chat -->
-      <div class="flex h-[70vh] flex-col rounded-xl border border-border bg-white">
-        <p class="border-b border-border bg-accent-soft/60 px-5 py-2 text-xs text-text-muted">
-          Jawaban chatbot bersifat edukasi awal, bukan diagnosis profesional.
-        </p>
-        <!-- Kartu hasil analisis foto yang sedang dibahas -->
-        <div v-if="analisisDipilih" class="flex gap-4 border-b border-border bg-primary-light/30 px-5 py-4">
-          <img :src="analisisDipilih.path_foto" alt="Foto yang dianalisis"
-            class="h-20 w-20 shrink-0 rounded-lg bg-white object-cover" />
-          <div class="min-w-0 flex-1 text-sm">
-            <p class="font-semibold">Hasil analisis foto yang sedang dibahas</p>
-            <p class="text-xs text-text-muted">
-              {{ new Date(analisisDipilih.waktu_analisis).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}
-            </p>
-            <p :class="['mt-1 whitespace-pre-line', analisisTerbuka ? '' : 'line-clamp-3']">
-              {{ bersihkan(analisisDipilih.hasil_analisis) }}
-            </p>
-            <button class="mt-1 font-semibold text-primary" @click="analisisTerbuka = !analisisTerbuka">
-              {{ analisisTerbuka ? 'Tutup' : 'Lihat selengkapnya' }}
-            </button>
-          </div>
-        </div>
+      <!-- Belum punya wadah: tombol Tambah wadah -->
+      <WadahKosong v-else-if="!wadahStore.daftar.length"
+        pesan="Tambahkan wadah dulu, ya. Aku perlu tahu isi wadahmu supaya jawabanku pas." />
 
-        <div ref="areaChat" class="flex-1 space-y-4 overflow-y-auto p-5">
-          <div class="max-w-[85%] rounded-xl border border-border bg-bg px-4 py-3">
-            Halo! Saya asisten SAGARA. Saya sudah membaca data
-            <b>{{ detail?.wadah.nama_wadah }}</b>. Ada yang ingin ditanyakan?
-          </div>
-
-          <div v-for="(p, i) in pesan" :key="i" :class="p.pengirim === 'AI' ? '' : 'flex flex-col items-end'">
-            <div :class="p.pengirim === 'AI'
-                ? 'max-w-[85%] whitespace-pre-line rounded-xl border border-border bg-bg px-4 py-3'
-                : 'max-w-[85%] whitespace-pre-line rounded-xl bg-primary px-4 py-3 text-white'">
-              {{ bersihkan(p.isi_pesan) }}
-            </div>
-            <p class="mt-1 text-xs text-text-muted">{{ jam(p.waktu_kirim) }}</p>
-          </div>
-
-          <p v-if="mengetik" class="text-sm text-text-muted">AI sedang mengetik...</p>
-        </div>
-
-        <p v-if="pesanError" class="mx-5 mb-2 rounded-lg bg-error/10 px-4 py-2 text-sm text-error">{{ pesanError }}</p>
-
-        <form class="flex gap-3 border-t border-border p-4" @submit.prevent="kirim">
-          <input v-model="pertanyaan" :disabled="mengetik"
-            :placeholder="`Ketik pertanyaan tentang ${detail?.wadah.nama_wadah || 'wadahmu'}...`"
-            class="flex-1 rounded-lg border border-border px-4 py-2.5 outline-none focus:border-primary" />
-          <button type="submit" :disabled="mengetik"
-            class="rounded-lg bg-primary px-5 font-semibold text-white disabled:opacity-60">Kirim</button>
-        </form>
-      </div>
-
-      <!-- Panel konteks -->
-      <div class="space-y-5">
-        <div v-if="detail" class="rounded-xl border border-border bg-white p-6">
-          <h2 class="text-lg font-semibold">Konteks AI</h2>
-          <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-y-3 text-sm">
-            <dt class="text-text-muted">Jenis</dt>
-            <dd>{{ detail.wadah.jenis_wadah === 'KOLAM' ? 'Kolam' : 'Akuarium' }}</dd>
-            <dt class="text-text-muted">Volume</dt>
-            <dd>{{ Number(detail.wadah.volume).toLocaleString('id-ID') }} liter</dd>
-            <template v-for="h in detail.hewan" :key="h.id_hewan">
-              <dt class="text-text-muted">Hewan</dt>
-              <dd>{{ h.jenis_hewan }}, {{ h.jumlah }} ekor</dd>
-            </template>
-          </dl>
-        </div>
-        <div class="rounded-xl border border-border bg-white p-6">
-          <p class="font-semibold">Sisa chat hari ini</p>
-          <p class="mt-1 text-text-muted">
-            {{ sisaKuota === null ? 'Terlihat setelah bertanya' : `${sisaKuota} pertanyaan lagi` }}
+      <div v-else class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <!-- Jendela chat -->
+        <div class="flex h-[65dvh] min-h-[24rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border">
+          <p class="border-b border-border bg-accent-soft/60 px-4 py-2 text-xs sm:px-5">
+            Jawaban chatbot bersifat edukasi awal, bukan diagnosis profesional.
           </p>
+          <!-- Kartu hasil analisis foto yang sedang dibahas -->
+          <div v-if="analisisDipilih" class="flex gap-3 border-b border-border bg-primary-light/30 px-4 py-3 sm:gap-4 sm:px-5 sm:py-4">
+            <img :src="analisisDipilih.path_foto" alt="Foto yang dianalisis"
+              class="h-16 w-16 shrink-0 rounded-lg bg-white object-cover sm:h-20 sm:w-20" />
+            <div class="min-w-0 flex-1 text-sm">
+              <p class="font-semibold">Hasil analisis foto yang sedang dibahas</p>
+              <p class="text-xs text-text-muted">
+                {{ new Date(analisisDipilih.waktu_analisis).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }}
+              </p>
+              <p :class="['mt-1 max-w-prose whitespace-pre-line', analisisTerbuka ? '' : 'line-clamp-3']">
+                {{ bersihkan(analisisDipilih.hasil_analisis) }}
+              </p>
+              <button type="button" class="inline-flex min-h-11 items-center font-semibold text-primary"
+                @click="analisisTerbuka = !analisisTerbuka">
+                {{ analisisTerbuka ? 'Tutup' : 'Lihat selengkapnya' }}
+              </button>
+            </div>
+          </div>
+
+          <div ref="areaChat" class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            <div class="max-w-[min(85%,42rem)] rounded-xl border border-border bg-bg px-4 py-3">
+              Halo! Saya asisten SAGARA. Saya sudah membaca data
+              <b>{{ detail?.wadah.nama_wadah }}</b>. Ada yang ingin ditanyakan?
+            </div>
+
+            <div v-for="(p, i) in pesan" :key="i" :class="p.pengirim === 'AI' ? '' : 'flex flex-col items-end'">
+              <div :class="['max-w-[min(85%,42rem)] whitespace-pre-line break-words rounded-xl px-4 py-3',
+                p.pengirim === 'AI' ? 'border border-border bg-bg' : 'bg-primary text-white']">
+                {{ bersihkan(p.isi_pesan) }}
+              </div>
+              <p class="mt-1 text-xs text-text-muted">{{ jam(p.waktu_kirim) }}</p>
+            </div>
+
+            <p v-if="mengetik" class="text-sm text-text-muted">AI sedang mengetik...</p>
+          </div>
+
+          <PesanError v-if="pesanError" :pesan="pesanError" class="mx-4 mb-2 sm:mx-5" />
+
+          <form class="flex gap-2 border-t border-border p-3 sm:gap-3 sm:p-4" @submit.prevent="kirim">
+            <input v-model="pertanyaan" :disabled="mengetik"
+              :placeholder="`Tanya soal ${detail?.wadah.nama_wadah || 'wadahmu'}...`"
+              aria-label="Pertanyaan untuk chatbot"
+              class="min-h-11 min-w-0 flex-1 rounded-lg border border-border px-4 py-2.5 outline-none focus:border-primary" />
+            <button type="submit" :disabled="mengetik" aria-label="Kirim pertanyaan"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold bg-primary text-white hover:bg-primary/90 shrink-0 !px-4 disabled:opacity-60 sm:!px-5">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span class="hidden sm:inline">Kirim</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Panel konteks: di bawah chat (2 kolom di tablet), di samping chat pada layar lebar -->
+        <div class="grid content-start gap-5 sm:grid-cols-2 xl:grid-cols-1">
+          <div v-if="detail" class="rounded-xl border border-border p-5">
+            <h2 class="text-lg font-semibold">Konteks AI</h2>
+            <dl class="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-y-3 text-sm">
+              <dt class="text-text-muted">Jenis</dt>
+              <dd>{{ detail.wadah.jenis_wadah === 'KOLAM' ? 'Kolam' : 'Akuarium' }}</dd>
+              <dt class="text-text-muted">Volume</dt>
+              <dd>{{ Number(detail.wadah.volume).toLocaleString('id-ID') }} liter</dd>
+              <template v-for="h in detail.hewan" :key="h.id_hewan">
+                <dt class="text-text-muted">Hewan</dt>
+                <dd class="break-words">{{ h.jenis_hewan }}, {{ h.jumlah }} ekor</dd>
+              </template>
+            </dl>
+          </div>
+          <div class="rounded-xl border border-border p-5">
+            <p class="font-semibold">Sisa chat hari ini</p>
+            <p class="mt-1 text-text-muted">
+              {{ sisaKuota === null ? 'Terlihat setelah bertanya' : `${sisaKuota} pertanyaan lagi` }}
+            </p>
+          </div>
         </div>
       </div>
-    </div>
+    </PageCard>
   </AppLayout>
 </template>
