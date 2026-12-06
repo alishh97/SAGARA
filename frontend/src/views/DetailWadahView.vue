@@ -42,7 +42,7 @@ async function hapusWadah() {
       wadahStore.idWadahAktif = null
       localStorage.removeItem('idWadahAktif')
     }
-    router.push('/')
+    router.push('/dashboard')
   } catch (err) {
     pesanErrorHapus.value = err.pesan || 'Wadah gagal dihapus, silakan coba lagi nanti'
   } finally {
@@ -56,7 +56,7 @@ const formatAngka = (n) => (n == null ? '-' : Number(n).toLocaleString('id-ID', 
 
 <template>
   <AppLayout>
-    <RouterLink to="/" class="text-sm text-primary">← Kembali ke Wadah Saya</RouterLink>
+    <RouterLink to="/dashboard" class="text-sm text-primary">← Kembali ke Wadah Saya</RouterLink>
 
     <p v-if="pesanError" class="mt-6 rounded-lg bg-error/10 px-4 py-3 text-error">{{ pesanError }}</p>
     <p v-else-if="!data" class="mt-6 text-text-muted">Memuat detail wadah...</p>

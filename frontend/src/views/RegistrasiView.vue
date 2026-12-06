@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import HeroAkuarium from '@/components/HeroAkuarium.vue'
+import PesanError from '@/components/PesanError.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -50,55 +52,60 @@ async function daftar() {
 
 <template>
   <div class="flex min-h-screen flex-col md:flex-row">
-    <div class="bg-primary px-6 py-10 text-white md:flex md:w-1/2 md:flex-col md:px-14 md:py-12">
+    <div class="bg-primary px-5 py-8 text-white sm:px-6 sm:py-10 md:flex md:w-1/2 md:flex-col md:px-14 md:py-12">
       <p class="text-xl font-bold">SAGARA</p>
       <div class="mt-4 md:my-auto">
         <h1 class="text-2xl font-bold md:text-5xl md:leading-tight">
           Asisten AI untuk perawatan akuarium dan kolam Anda
         </h1>
-        <p class="mt-4 hidden text-primary-light md:block">
+        <p class="mt-4 hidden text-white/90 md:block">
           Pantau kondisi, tanya AI, dan analisis foto dalam satu tempat
         </p>
+        <HeroAkuarium class="mt-8 !hidden max-w-md md:!block" />
       </div>
     </div>
 
-    <div class="flex flex-1 items-center justify-center px-6 py-10">
+    <div class="flex flex-1 items-center justify-center px-5 py-8 sm:px-6 sm:py-10">
       <form class="w-full max-w-sm" @submit.prevent="daftar">
-        <h2 class="text-3xl font-bold">Daftar ke SAGARA</h2>
+        <h2 class="text-2xl font-bold sm:text-3xl">Daftar ke SAGARA</h2>
         <p class="mt-1 text-text-muted">Buat akun untuk mulai mengelola wadahmu</p>
 
-        <label class="mt-8 block text-sm font-semibold">Nama</label>
-        <input v-model="nama" type="text" placeholder="Nama lengkap"
+        <label for="daftar-nama" class="mt-8 block text-sm font-semibold">Nama</label>
+        <input id="daftar-nama" v-model="nama" type="text" autocomplete="name" placeholder="Nama lengkap"
           class="mt-2 w-full rounded-lg border border-border bg-white px-4 py-3 outline-none focus:border-primary" />
 
-        <label class="mt-5 block text-sm font-semibold">Email</label>
-        <input v-model="email" type="email" placeholder="nama@email.com"
+        <label for="daftar-email" class="mt-5 block text-sm font-semibold">Email</label>
+        <input id="daftar-email" v-model="email" type="email" autocomplete="email" placeholder="nama@email.com"
           class="mt-2 w-full rounded-lg border border-border bg-white px-4 py-3 outline-none focus:border-primary" />
 
-        <label class="mt-5 block text-sm font-semibold">Kata sandi</label>
+        <label for="daftar-sandi" class="mt-5 block text-sm font-semibold">Kata sandi</label>
         <div class="relative mt-2">
-          <input v-model="kataSandi" :type="tampilkanSandi ? 'text' : 'password'" placeholder="Buat kata sandi"
-            class="w-full rounded-lg border border-border bg-white px-4 py-3 pr-20 outline-none focus:border-primary" />
-          <button type="button" class="absolute inset-y-0 right-3 text-sm font-semibold text-primary"
+          <input id="daftar-sandi" v-model="kataSandi" :type="tampilkanSandi ? 'text' : 'password'" autocomplete="new-password"
+            aria-describedby="syarat-sandi" placeholder="Buat kata sandi"
+            class="w-full rounded-lg border border-border bg-white px-4 py-3 pr-24 outline-none focus:border-primary" />
+          <button type="button" class="absolute inset-y-0 right-0 min-w-11 px-4 text-sm font-semibold text-primary" :aria-pressed="tampilkanSandi"
             @click="tampilkanSandi = !tampilkanSandi">{{ tampilkanSandi ? 'Sembunyi' : 'Lihat' }}</button>
         </div>
-        <ul class="mt-2 space-y-1 text-sm">
+        <ul id="syarat-sandi" class="mt-2 space-y-1 text-sm">
           <li v-for="s in syaratSandi" :key="s.teks" :class="s.ok ? 'text-primary' : 'text-text-muted'">
             {{ s.ok ? '✓' : '•' }} {{ s.teks }}
           </li>
         </ul>
 
-        <p v-if="pesanError" class="mt-4 rounded-lg bg-error/10 px-4 py-2 text-sm text-error">{{ pesanError }}</p>
+        <PesanError v-if="pesanError" :pesan="pesanError" class="mt-4" />
 
         <button type="submit" :disabled="memuat"
-          class="mt-6 w-full rounded-lg bg-primary py-3 font-semibold text-white disabled:opacity-60">
+          class="mt-6 min-h-12 w-full rounded-lg bg-primary py-3 font-semibold text-white hover:bg-primary/90 disabled:opacity-60">
           {{ memuat ? 'Memproses...' : 'Daftar' }}
         </button>
 
         <p class="mt-4 text-sm text-text-muted">
           Sudah punya akun?
-          <RouterLink to="/login" class="font-semibold text-primary">Masuk</RouterLink>
+          <RouterLink to="/login" class="inline-flex min-h-11 items-center font-semibold text-primary">Masuk</RouterLink>
         </p>
+        <RouterLink to="/" class="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Kembali ke Beranda
+        </RouterLink>
       </form>
     </div>
   </div>

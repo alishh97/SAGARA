@@ -10,7 +10,7 @@ const router = useRouter()
 // Halaman ini dipakai untuk tambah (UC-05) dan edit (UC-08). Mode edit jika URL punya id wadah.
 const idWadah = route.params.id
 const modeEdit = computed(() => Boolean(idWadah))
-const urlKembali = computed(() => (modeEdit.value ? `/wadah/${idWadah}` : '/'))
+const urlKembali = computed(() => (modeEdit.value ? `/wadah/${idWadah}` : '/dashboard'))
 
 const form = ref({
   namaWadah: '',
@@ -69,7 +69,7 @@ async function simpan() {
       router.push(`/wadah/${idWadah}`)
     } else {
       await api.post('/wadah', isi)
-      router.push('/')
+      router.push('/dashboard')
     }
   } catch (err) {
     pesanError.value = err.pesan || 'Wadah gagal disimpan, silakan coba lagi nanti'

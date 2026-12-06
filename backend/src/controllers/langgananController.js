@@ -33,6 +33,11 @@ async function lihatStatusKuota(req, res) {
   }
 }
 
+// Daftar paket untuk Beranda (publik, tanpa login). Data dari config/paket.js, sama dengan halaman Langganan.
+function daftarPaket(req, res) {
+  res.json({ daftarPaket: Object.values(PAKET) });
+}
+
 // UC-18 langkah 2: membuat transaksi MENUNGGU dan meminta token Snap ke Midtrans
 async function mulaiUpgrade(req, res) {
   const paket = PAKET[req.body.paket];
@@ -160,4 +165,4 @@ async function riwayatLangganan(req, res) {
   }
 }
 
-module.exports = { lihatStatusKuota, mulaiUpgrade, konfirmasiPembayaran, terimaNotifikasi, riwayatLangganan };
+module.exports = { lihatStatusKuota, daftarPaket, mulaiUpgrade, konfirmasiPembayaran, terimaNotifikasi, riwayatLangganan };

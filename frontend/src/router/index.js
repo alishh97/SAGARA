@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import BerandaView from '@/views/BerandaView.vue'
 import LoginView from '@/views/LoginView.vue'
 import RegistrasiView from '@/views/RegistrasiView.vue'
 import DashboardView from '@/views/DashboardView.vue'
@@ -18,11 +19,18 @@ import { useAdminStore } from '@/stores/admin'
 
 const router = createRouter({
   history: createWebHistory(),
+  // Pindah halaman selalu mulai dari atas; link #fitur / #harga di Beranda di-scroll halus ke section-nya
+  scrollBehavior(to, from, posisiTersimpan) {
+    if (posisiTersimpan) return posisiTersimpan
+    if (to.hash) return { el: to.hash, top: 80, behavior: 'smooth' }
+    return { top: 0 }
+  },
   routes: [
+    // Landing page: bisa dibuka tanpa login (publik)
+    { path: '/', component: BerandaView, meta: { publik: true } },
     { path: '/login', component: LoginView, meta: { tamu: true } },
     { path: '/registrasi', component: RegistrasiView, meta: { tamu: true } },
-    // Sementara: halaman utama diarahkan ke login sampai dashboard dibuat
-    { path: '/', component: DashboardView },
+    { path: '/dashboard', component: DashboardView },
     { path: '/wadah/tambah', component: TambahWadahView },
     { path: '/wadah/:id', component: DetailWadahView },
     { path: '/wadah/:id/edit', component: TambahWadahView },
@@ -37,12 +45,12 @@ const router = createRouter({
     { path: '/admin', redirect: '/admin/statistik' },
     { path: '/admin/statistik', component: AdminStatistikView, meta: { admin: true } },
     { path: '/admin/pengguna', component: AdminPenggunaView, meta: { admin: true } },
-    // URL yang tidak dikenal diarahkan ke halaman utama (lalu ke login jika belum login)
+    // URL yang tidak dikenal diarahkan ke Beranda
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
-// Penjaga halaman: yang belum login hanya boleh membuka halaman tamu
+// Penjaga halaman: yang belum login hanya boleh membuka halaman tamu (login/daftar) dan Beranda
 router.beforeEach((to) => {
   // Halaman admin dijaga dengan sesi admin, terpisah dari sesi pengguna
   if (to.meta.admin) {
@@ -51,6 +59,8 @@ router.beforeEach((to) => {
     if (to.meta.tamu && admin.sudahLogin) return '/admin/statistik'
     return
   }
+  // Halaman publik (Beranda) boleh dibuka siapa saja
+  if (to.meta.publik) return
   const auth = useAuthStore()
   if (!to.meta.tamu && !auth.sudahLogin) return '/login'
 })
