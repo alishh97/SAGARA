@@ -1,6 +1,10 @@
 <script setup>
+// Tata letak mengikuti DESWEB; logika pembayaran (Midtrans Snap sandbox) tetap dari IPPL.
+// Mode jelajah (daftar paket tanpa kuota, modal ajakan saat upgrade) akan ditambahkan di tahapnya.
 import { ref, computed, onMounted } from 'vue'
 import AppLayout from '@/components/AppLayout.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import PageCard from '@/components/PageCard.vue'
 import { api } from '@/services/api'
 
 const data = ref(null)
@@ -89,7 +93,7 @@ const warnaStatus = { SUKSES: 'bg-success/10 text-success', MENUNGGU: 'bg-warnin
 const warnaPesan = { sukses: 'bg-success/10 text-success', info: 'bg-accent-soft', error: 'bg-error/10 text-error' }
 
 const daftarKuota = computed(() => {
-  if (!data.value) return []
+  if (!data.value?.kuota) return []
   const k = data.value.kuota
   return [
     { label: 'Wadah', satuan: 'wadah', ...k.wadah, catatan: 'Jumlah wadah yang terdaftar' },
@@ -100,26 +104,28 @@ const daftarKuota = computed(() => {
 
 const persen = (q) => Math.min(100, Math.round((q.terpakai / q.batas) * 100))
 const warnaBatang = (q) => (q.terpakai >= q.batas ? 'bg-error' : persen(q) >= 80 ? 'bg-warning' : 'bg-primary')
-const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
+// Number(): nominal dari PostgreSQL bisa datang sebagai string; string tidak diformat oleh toLocaleString
+const rupiah = (n) => {
+  const angka = Number(n)
+  return angka === 0 ? 'Rp0' : `Rp${angka.toLocaleString('id-ID')}`
+}
 </script>
 
 <template>
   <AppLayout>
-    <h1 class="text-3xl font-bold">Langganan</h1>
-    <p class="mt-1 text-text-muted">Status kuota dan pilihan paket SAGARA</p>
-
-    <p v-if="pesanError" class="mt-6 rounded-lg bg-error/10 px-4 py-3 text-error">{{ pesanError }}</p>
-    <p v-else-if="memuat" class="mt-6 text-text-muted">Memuat status kuota...</p>
+    <PageCard judul="Langganan" deskripsi="Status kuota dan pilihan paket SAGARA">
+    <EmptyState v-if="pesanError" ekspresi="bingung" judul="Waduh, status kuota gagal dimuat" :pesan="pesanError" />
+    <p v-else-if="memuat" class="text-text-muted">Memuat status kuota...</p>
 
     <template v-else>
-      <div v-if="pesanBayar" :class="['mt-6 rounded-lg px-4 py-3 text-sm', warnaPesan[pesanBayar.jenis]]">
+      <div v-if="pesanBayar" role="status" :class="['mb-5 rounded-lg px-4 py-3 text-sm', warnaPesan[pesanBayar.jenis]]">
         {{ pesanBayar.teks }}
-        <button v-if="pesanBayar.orderId" class="ml-2 font-semibold text-primary underline"
+        <button v-if="pesanBayar.orderId" type="button" class="ml-1 inline-flex min-h-11 items-center font-semibold text-primary underline"
           @click="konfirmasi(pesanBayar.orderId)">Cek status pembayaran</button>
       </div>
 
       <!-- Status kuota saat ini -->
-      <div class="mt-6 rounded-xl border border-border bg-white p-6">
+      <div class="mb-8 rounded-xl border border-border p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-semibold">Kuota kamu</h2>
           <span class="rounded-full bg-primary-light px-3 py-1 text-sm font-semibold">
@@ -144,19 +150,19 @@ const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
       </div>
 
       <!-- Perbandingan paket -->
-      <h2 class="mt-8 text-lg font-semibold">Pilihan paket</h2>
+      <h2 class="text-lg font-semibold">Pilihan paket</h2>
       <div class="mt-4 grid gap-5 md:grid-cols-3">
         <div v-for="p in data.daftarPaket" :key="p.kode"
-          :class="['flex flex-col rounded-xl border bg-white p-6', p.kode === data.paket ? 'border-primary ring-2 ring-primary-light' : 'border-border']">
+          :class="['flex flex-col rounded-xl border bg-white p-5 sm:p-6', p.kode === data.paket ? 'border-primary ring-2 ring-primary-light' : 'border-border']">
           <p class="text-lg font-bold">{{ p.nama }}</p>
           <p class="mt-1">
             <span class="text-2xl font-bold">{{ rupiah(p.harga) }}</span>
             <span v-if="p.harga" class="text-sm text-text-muted"> / 30 hari</span>
           </p>
           <ul class="mt-4 space-y-2 text-sm">
-            <li>✓ Maksimal <b>{{ p.wadah }}</b> wadah</li>
-            <li>✓ <b>{{ p.chat }}</b> chat AI per hari</li>
-            <li>✓ <b>{{ p.foto }}</b> analisis foto per hari</li>
+            <li><i class="fa-solid fa-check mr-1 text-success" aria-hidden="true"></i> Maksimal <b>{{ p.wadah }}</b> wadah</li>
+            <li><i class="fa-solid fa-check mr-1 text-success" aria-hidden="true"></i> <b>{{ p.chat }}</b> chat AI per hari</li>
+            <li><i class="fa-solid fa-check mr-1 text-success" aria-hidden="true"></i> <b>{{ p.foto }}</b> analisis foto per hari</li>
           </ul>
           <div class="mt-auto pt-6">
             <!-- Kartu paket yang sedang dipakai selalu ditandai sama, baik gratis maupun berbayar -->
@@ -166,14 +172,14 @@ const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
                 <p v-if="data.berakhir" class="text-xs text-text-muted">Aktif hingga {{ formatTanggal(data.berakhir) }}</p>
               </div>
               <!-- Tombol perpanjang baru muncul saat masa aktif tinggal 7 hari atau kurang -->
-              <button v-if="hampirBerakhir" :disabled="paketDiproses !== null"
-                class="mt-2 w-full rounded-lg border border-primary py-2.5 font-semibold text-primary disabled:opacity-60"
+              <button v-if="hampirBerakhir" type="button" :disabled="paketDiproses !== null"
+                class="mt-2 min-h-11 w-full rounded-lg border border-primary py-2.5 font-semibold text-primary disabled:opacity-60"
                 @click="upgrade(p)">
                 {{ paketDiproses === p.kode ? 'Membuka pembayaran...' : 'Perpanjang 30 hari' }}
               </button>
             </template>
-            <button v-else-if="bisaDibeli(p)" :disabled="paketDiproses !== null"
-              class="w-full rounded-lg bg-primary py-2.5 font-semibold text-white disabled:opacity-60"
+            <button v-else-if="bisaDibeli(p)" type="button" :disabled="paketDiproses !== null"
+              class="min-h-11 w-full rounded-lg bg-primary py-2.5 font-semibold text-white disabled:opacity-60"
               @click="upgrade(p)">
               {{ paketDiproses === p.kode ? 'Membuka pembayaran...' : 'Upgrade' }}
             </button>
@@ -182,9 +188,10 @@ const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
       </div>
 
       <!-- Riwayat transaksi langganan -->
-      <div v-if="riwayat.length" class="mt-8 rounded-xl border border-border bg-white p-6">
+      <div v-if="riwayat.length" class="mt-8 rounded-xl border border-border p-4 sm:p-6">
         <h2 class="text-lg font-semibold">Riwayat pembayaran</h2>
-        <table class="mt-4 w-full text-left text-sm">
+        <div class="overflow-x-auto">
+        <table class="mt-4 w-full min-w-[32rem] text-left text-sm">
           <thead class="text-text-muted">
             <tr>
               <th class="py-2 font-semibold">Tanggal</th>
@@ -203,14 +210,16 @@ const rupiah = (n) => (n === 0 ? 'Rp0' : `Rp${n.toLocaleString('id-ID')}`)
                 <span :class="['rounded-full px-2.5 py-0.5 text-xs font-semibold', warnaStatus[r.status_pembayaran]]">
                   {{ labelStatus[r.status_pembayaran] }}
                 </span>
-                <button v-if="r.status_pembayaran === 'MENUNGGU'" class="ml-2 text-xs font-semibold text-primary"
+                <button v-if="r.status_pembayaran === 'MENUNGGU'" type="button" class="ml-1 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-primary"
                   @click="konfirmasi(r.order_id)">Cek</button>
               </td>
               <td class="py-2">{{ r.tanggal_berakhir ? formatTanggal(r.tanggal_berakhir) : '-' }}</td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </template>
+    </PageCard>
   </AppLayout>
 </template>
