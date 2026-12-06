@@ -63,6 +63,12 @@ async function login(req, res) {
       return res.status(401).json({ pesan: 'Email atau kata sandi salah' });
     }
 
+    // Akun admin tidak boleh masuk lewat login pengguna. Dicek SETELAH kata sandi terbukti benar,
+    // supaya orang yang tidak tahu kata sandinya tidak bisa mengetahui email mana yang milik admin.
+    if (pengguna.peran === 'ADMIN') {
+      return res.status(403).json({ pesan: 'Akun admin hanya bisa masuk lewat panel admin' });
+    }
+
     const token = jwt.sign(
       { idPengguna: pengguna.id_pengguna, peran: pengguna.peran },
       process.env.JWT_SECRET,
