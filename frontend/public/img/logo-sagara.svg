@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo SAGARA">
+  <rect width="64" height="64" rx="16" fill="#086288"/>
+  <path d="M8 40c6-5 10-5 16 0s10 5 16 0 10-5 16 0v12H8z" fill="#97D7FF"/>
+  <path d="M8 46c6-4 10-4 16 0s10 4 16 0 10-4 16 0v10H8z" fill="#4D8DBA"/>
+  <path d="M18 26c6-8 16-8 22 0-6 8-16 8-22 0z" fill="#FFEFC4"/>
+  <path d="M40 26l8-6v12z" fill="#FFEFC4"/>
+  <circle cx="24" cy="25" r="1.8" fill="#086288"/>
+</svg>
