@@ -5,7 +5,10 @@ import AppLayout from '@/components/AppLayout.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageCard from '@/components/PageCard.vue'
 import WadahKosong from '@/components/WadahKosong.vue'
+import { useAuthStore } from '@/stores/auth'
 import { api } from '@/services/api'
+
+const auth = useAuthStore()
 
 const riwayat = ref([])
 const memuat = ref(true)
@@ -13,7 +16,7 @@ const pesanError = ref('')
 
 // UC-15: daftar riwayat, satu kartu per wadah (seperti daftar percakapan)
 onMounted(async () => {
-  // Pengecekan mode jelajah (tanpa data, tidak memanggil API) akan ditambahkan di tahap mode jelajah
+  if (auth.modeTamu) return (memuat.value = false) // mode tamu: tanpa data
   try {
     riwayat.value = (await api.get('/chat')).riwayat
   } catch (err) {

@@ -6,12 +6,16 @@ import EmptyState from '@/components/EmptyState.vue'
 import PesanError from '@/components/PesanError.vue'
 import PageCard from '@/components/PageCard.vue'
 import WadahKosong from '@/components/WadahKosong.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useAjakanStore } from '@/stores/ajakan'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
 const route = useRoute()
 const router = useRouter()
 const wadahStore = useWadahStore()
+const auth = useAuthStore()
+const ajakan = useAjakanStore()
 
 const pesan = ref([])
 const detail = ref(null)
@@ -27,7 +31,7 @@ const analisisDipilih = ref(null) // data hasil analisis yang ditampilkan di ata
 const analisisTerbuka = ref(false)
 
 onMounted(async () => {
-  // Pengecekan mode jelajah (tanpa data, tidak memanggil API) akan ditambahkan di tahap mode jelajah
+  if (auth.modeTamu) return // mode tamu: tanpa data, tidak memanggil API
   try {
     if (wadahStore.daftar.length === 0) await wadahStore.muatDaftar()
     await muatWadahAktif()
@@ -68,6 +72,7 @@ async function gulirKeBawah() {
 
 // UC-11: Bertanya kepada Chatbot AI
 async function kirim() {
+  if (auth.modeTamu) return ajakan.buka()
   pesanError.value = ''
   const teks = pertanyaan.value.trim()
   if (!teks) {
@@ -117,7 +122,7 @@ const jam = (w) => new Date(w).toLocaleTimeString('id-ID', { hour: '2-digit', mi
 
       <EmptyState v-if="gagalMuat" ekspresi="bingung" judul="Waduh, chatbot gagal dimuat" :pesan="gagalMuat" />
 
-      <!-- Belum punya wadah: tombol Tambah wadah -->
+      <!-- Belum punya wadah (termasuk mode jelajah): tombol Tambah wadah; di mode jelajah membuka modal ajakan -->
       <WadahKosong v-else-if="!wadahStore.daftar.length"
         pesan="Tambahkan wadah dulu, ya. Aku perlu tahu isi wadahmu supaya jawabanku pas." />
 

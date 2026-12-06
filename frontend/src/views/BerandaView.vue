@@ -1,7 +1,8 @@
 <script setup>
 // Landing page (Beranda): halaman informasi yang bisa dibuka tanpa login
 import { ref, onMounted } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { useWadahStore } from '@/stores/wadah'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/services/api'
 import BrandLogo from '@/components/BrandLogo.vue'
@@ -10,6 +11,16 @@ import HeroAkuarium from '@/components/HeroAkuarium.vue'
 import PesanError from '@/components/PesanError.vue'
 
 const auth = useAuthStore()
+const router = useRouter()
+const wadahStore = useWadahStore()
+
+// Mode tamu: masuk ke aplikasi tanpa login dan tanpa data
+function lihatLihat() {
+  wadahStore.daftar = []
+  wadahStore.idWadahAktif = null
+  auth.mulaiTamu()
+  router.push('/dashboard')
+}
 
 const FITUR = [
   {
@@ -115,7 +126,10 @@ const tombolGaris =
                 </RouterLink>
               </template>
             </div>
-            <!-- Tombol "Jelajahi SAGARA dulu" (mode jelajah) akan ditambahkan di tahap mode jelajah -->
+            <button v-if="!auth.sudahLogin" type="button" @click="lihatLihat"
+              class="mt-4 inline-flex min-h-11 items-center gap-1 rounded font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              Jelajahi SAGARA dulu <span aria-hidden="true">→</span>
+            </button>
           </div>
           <!-- Di HP ilustrasi tampil di bawah judul (urutan grid), lebarnya mengikuti layar -->
           <HeroAkuarium class="mx-auto max-w-md md:max-w-none" />

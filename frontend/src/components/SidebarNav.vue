@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 import BrandLogo from './BrandLogo.vue'
 import { MENU } from './menu'
 
-defineProps({ namaPengguna: String })
+defineProps({ namaPengguna: String, tamu: Boolean })
 const emit = defineEmits(['keluar'])
 </script>
 
@@ -20,7 +20,15 @@ const emit = defineEmits(['keluar'])
         {{ m.label }}
       </RouterLink>
     </nav>
-    <div class="mt-auto border-t border-border pt-4">
+    <!-- Mode jelajah (mode tamu): label dan tombol Masuk, menggantikan nama pengguna dan Keluar.
+         Tombol Daftar tidak diulang di sini karena sudah ada di banner Sagi. -->
+    <div v-if="tamu" class="mt-auto flex flex-col gap-2 border-t border-border pt-4">
+      <p class="flex items-center gap-2 px-1 text-sm font-semibold text-text-muted">
+        <i class="fa-solid fa-compass" aria-hidden="true"></i>Mode jelajah
+      </p>
+      <RouterLink to="/login" class="rounded-lg bg-primary px-4 py-2.5 text-center font-semibold text-white hover:bg-primary/90">Masuk</RouterLink>
+    </div>
+    <div v-else class="mt-auto border-t border-border pt-4">
       <RouterLink to="/profil" title="Buka profil"
         class="flex min-h-11 items-center gap-3 rounded-lg px-4 py-2 font-semibold text-text hover:bg-bg hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
         exact-active-class="!bg-primary-light">

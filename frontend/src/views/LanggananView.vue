@@ -1,11 +1,16 @@
 <script setup>
 // Tata letak mengikuti DESWEB; logika pembayaran (Midtrans Snap sandbox) tetap dari IPPL.
-// Mode jelajah (daftar paket tanpa kuota, modal ajakan saat upgrade) akan ditambahkan di tahapnya.
+// Mode jelajah: hanya daftar paket dari endpoint publik; kuota & riwayat tidak dimuat, Upgrade membuka modal ajakan.
 import { ref, computed, onMounted } from 'vue'
 import AppLayout from '@/components/AppLayout.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageCard from '@/components/PageCard.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useAjakanStore } from '@/stores/ajakan'
 import { api } from '@/services/api'
+
+const auth = useAuthStore()
+const ajakan = useAjakanStore()
 
 const data = ref(null)
 const riwayat = ref([])
@@ -17,6 +22,12 @@ const paketDiproses = ref(null)
 // UC-17: Melihat Status Kuota Akun
 async function muat() {
   try {
+    // Mode tamu: tidak ada kuota/riwayat (butuh login). Daftar paket dari endpoint publik GET /langganan/paket.
+    if (auth.modeTamu) {
+      const { daftarPaket } = await api.get('/langganan/paket')
+      data.value = { paket: null, daftarPaket }
+      return
+    }
     const [kuota, r] = await Promise.all([api.get('/langganan/kuota'), api.get('/langganan/riwayat')])
     data.value = kuota
     riwayat.value = r.riwayat
@@ -64,6 +75,7 @@ async function konfirmasi(orderId) {
 
 // UC-18: Upgrade ke Akun Premium
 async function upgrade(paket) {
+  if (auth.modeTamu) return ajakan.buka() // mode tamu: tidak membuat transaksi, ajak daftar/masuk dulu
   pesanBayar.value = null
   paketDiproses.value = paket.kode
   try {
@@ -124,8 +136,8 @@ const rupiah = (n) => {
           @click="konfirmasi(pesanBayar.orderId)">Cek status pembayaran</button>
       </div>
 
-      <!-- Status kuota saat ini -->
-      <div class="mb-8 rounded-xl border border-border p-4 sm:p-6">
+      <!-- Status kuota saat ini (tidak ada di mode tamu) -->
+      <div v-if="!auth.modeTamu" class="mb-8 rounded-xl border border-border p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-semibold">Kuota kamu</h2>
           <span class="rounded-full bg-primary-light px-3 py-1 text-sm font-semibold">
@@ -187,8 +199,8 @@ const rupiah = (n) => {
         </div>
       </div>
 
-      <!-- Riwayat transaksi langganan -->
-      <div v-if="riwayat.length" class="mt-8 rounded-xl border border-border p-4 sm:p-6">
+      <!-- Riwayat transaksi langganan (tidak ada di mode tamu) -->
+      <div v-if="!auth.modeTamu && riwayat.length" class="mt-8 rounded-xl border border-border p-4 sm:p-6">
         <h2 class="text-lg font-semibold">Riwayat pembayaran</h2>
         <div class="overflow-x-auto">
         <table class="mt-4 w-full min-w-[32rem] text-left text-sm">

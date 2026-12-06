@@ -6,11 +6,13 @@ import WadahCard from '@/components/WadahCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageCard from '@/components/PageCard.vue'
 import WadahKosong from '@/components/WadahKosong.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
 const router = useRouter()
 const wadahStore = useWadahStore()
+const auth = useAuthStore()
 
 const memuat = ref(true)
 const pesanError = ref('')
@@ -19,7 +21,11 @@ const pesanKuota = ref('')
 
 // UC-06: Melihat Daftar Wadah
 onMounted(async () => {
-  // Pengecekan mode jelajah (tanpa data, tidak memanggil API) akan ditambahkan di tahap mode jelajah
+  // Mode tamu: tanpa data, tidak memanggil API
+  if (auth.modeTamu) {
+    memuat.value = false
+    return
+  }
   try {
     await wadahStore.muatDaftar()
     await muatKuota()

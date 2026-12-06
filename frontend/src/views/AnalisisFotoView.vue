@@ -6,11 +6,15 @@ import EmptyState from '@/components/EmptyState.vue'
 import PesanError from '@/components/PesanError.vue'
 import PageCard from '@/components/PageCard.vue'
 import WadahKosong from '@/components/WadahKosong.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useAjakanStore } from '@/stores/ajakan'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
 const router = useRouter()
 const wadahStore = useWadahStore()
+const auth = useAuthStore()
+const ajakan = useAjakanStore()
 
 const inputFoto = ref(null)
 const foto = ref(null)
@@ -22,8 +26,7 @@ const sisaKuota = ref(null)
 
 const gagalMuat = ref('')
 onMounted(async () => {
-  // Pengecekan mode jelajah akan ditambahkan di tahap mode jelajah
-  if (wadahStore.daftar.length > 0) return
+  if (auth.modeTamu || wadahStore.daftar.length > 0) return
   try {
     await wadahStore.muatDaftar()
   } catch (err) {
@@ -48,17 +51,20 @@ function pilihFoto(berkas) {
   pratinjau.value = URL.createObjectURL(berkas)
 }
 
-// Membuka pemilih berkas (modal ajakan login untuk mode jelajah akan ditambahkan di tahapnya)
+// Membuka pemilih berkas; di mode tamu diganti modal ajakan login
 function bukaPemilih() {
+  if (auth.modeTamu) return ajakan.buka()
   inputFoto.value.click()
 }
 
 function saatDilepas(e) {
+  if (auth.modeTamu) return ajakan.buka()
   pilihFoto(e.dataTransfer.files[0])
 }
 
 // UC-13 + UC-14: Mengunggah dan memproses analisis foto
 async function analisis() {
+  if (auth.modeTamu) return ajakan.buka()
   if (!foto.value) {
     pesanError.value = 'Harap pilih foto terlebih dahulu'
     return
@@ -117,7 +123,7 @@ const bersihkan = (teks) => teks.replace(/\*\*/g, '').replace(/^\s*\* /gm, '• 
 
       <EmptyState v-if="gagalMuat" ekspresi="bingung" judul="Waduh, data wadah gagal dimuat" :pesan="gagalMuat" />
 
-      <!-- Belum punya wadah: tombol Tambah wadah -->
+      <!-- Belum punya wadah (termasuk mode jelajah): tombol Tambah wadah; di mode jelajah membuka modal ajakan -->
       <WadahKosong v-else-if="!wadahStore.daftar.length"
         pesan="Tambahkan wadah dulu, ya. Hasil analisis foto disimpan per wadah." />
 

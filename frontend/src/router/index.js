@@ -16,6 +16,7 @@ import AdminLoginView from '@/views/admin/AdminLoginView.vue'
 import AdminStatistikView from '@/views/admin/AdminStatistikView.vue'
 import AdminPenggunaView from '@/views/admin/AdminPenggunaView.vue'
 import { useAdminStore } from '@/stores/admin'
+import { useAjakanStore } from '@/stores/ajakan'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -31,14 +32,15 @@ const router = createRouter({
     { path: '/login', component: LoginView, meta: { tamu: true } },
     { path: '/registrasi', component: RegistrasiView, meta: { tamu: true } },
     { path: '/dashboard', component: DashboardView },
-    { path: '/wadah/tambah', component: TambahWadahView },
-    { path: '/wadah/:id', component: DetailWadahView },
-    { path: '/wadah/:id/edit', component: TambahWadahView },
+    // butuhAkun: di mode tamu (mode jelajah) halaman ini tidak dibuka, diganti modal ajakan daftar
+    { path: '/wadah/tambah', component: TambahWadahView, meta: { butuhAkun: true } },
+    { path: '/wadah/:id', component: DetailWadahView, meta: { butuhAkun: true } },
+    { path: '/wadah/:id/edit', component: TambahWadahView, meta: { butuhAkun: true } },
     { path: '/chatbot', component: ChatbotView },
     { path: '/analisis-foto', component: AnalisisFotoView },
     { path: '/riwayat', component: RiwayatView },
-    { path: '/riwayat/:idWadah', component: RiwayatDetailView },
-    { path: '/profil', component: ProfilView },
+    { path: '/riwayat/:idWadah', component: RiwayatDetailView, meta: { butuhAkun: true } },
+    { path: '/profil', component: ProfilView, meta: { butuhAkun: true } },
     { path: '/langganan', component: LanggananView },
     // Panel admin (view-only)
     { path: '/admin/login', component: AdminLoginView, meta: { tamu: true, admin: true } },
@@ -50,8 +52,9 @@ const router = createRouter({
   ],
 })
 
-// Penjaga halaman: yang belum login hanya boleh membuka halaman tamu (login/daftar) dan Beranda
-router.beforeEach((to) => {
+// Penjaga halaman: yang belum login hanya boleh membuka halaman tamu (login/daftar) dan Beranda,
+// kecuali sedang mode tamu
+router.beforeEach((to, from) => {
   // Halaman admin dijaga dengan sesi admin, terpisah dari sesi pengguna
   if (to.meta.admin) {
     const admin = useAdminStore()
@@ -64,7 +67,15 @@ router.beforeEach((to) => {
   const auth = useAuthStore()
   // Yang sudah login tidak perlu membuka halaman login/registrasi lagi
   if (to.meta.tamu && auth.sudahLogin) return '/dashboard'
-  if (!to.meta.tamu && !auth.sudahLogin) return '/login'
+  if (to.meta.tamu || auth.sudahLogin) return
+  // Mode tamu: halaman pengguna boleh dibuka tanpa data, kecuali yang butuh akun
+  if (auth.modeTamu) {
+    if (!to.meta.butuhAkun) return
+    useAjakanStore().buka()
+    // Dari klik di dalam aplikasi: batalkan pindah halaman. Dari URL langsung: buka Dashboard.
+    return from.matched.length ? false : '/dashboard'
+  }
+  return '/login'
 })
 
 export default router
