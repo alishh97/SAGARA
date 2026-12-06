@@ -2,6 +2,9 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import PageCard from '@/components/PageCard.vue'
 import { useWadahStore } from '@/stores/wadah'
 import { api } from '@/services/api'
 
@@ -56,43 +59,43 @@ const formatAngka = (n) => (n == null ? '-' : Number(n).toLocaleString('id-ID', 
 
 <template>
   <AppLayout>
-    <RouterLink to="/dashboard" class="text-sm text-primary">← Kembali ke Wadah Saya</RouterLink>
+    <RouterLink to="/dashboard" class="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Kembali ke Wadah Saya
+    </RouterLink>
 
-    <p v-if="pesanError" class="mt-6 rounded-lg bg-error/10 px-4 py-3 text-error">{{ pesanError }}</p>
-    <p v-else-if="!data" class="mt-6 text-text-muted">Memuat detail wadah...</p>
+    <PageCard :judul="data ? data.wadah.nama_wadah : 'Detail wadah'"
+      :deskripsi="data?.hewan[0] ? `Tujuan: ${formatTujuan(data.hewan[0].tujuan)}` : undefined">
+      <template v-if="data" #info>
+        <span class="mt-2 inline-block rounded-full bg-primary-light px-3 py-0.5 text-sm font-semibold">
+          {{ data.wadah.jenis_wadah === 'KOLAM' ? 'Kolam' : 'Akuarium' }}
+        </span>
+      </template>
+      <template v-if="data" #aksi>
+        <RouterLink :to="`/wadah/${data.wadah.id_wadah}/edit`" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold border border-primary text-primary hover:bg-primary-light/30 flex-1 sm:flex-none">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>Edit
+        </RouterLink>
+        <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold flex-1 border border-error text-error hover:bg-error/5 sm:flex-none"
+          @click="konfirmasiHapus = true"><i class="fa-solid fa-trash" aria-hidden="true"></i>Hapus</button>
+        <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold bg-primary text-white hover:bg-primary/90 w-full sm:w-auto" @click="bukaDenganWadahAktif('/chatbot')">
+          <i class="fa-solid fa-comments" aria-hidden="true"></i>Chat
+        </button>
+      </template>
 
-    <template v-else>
-      <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-3">
-            <h1 class="text-3xl font-bold">{{ data.wadah.nama_wadah }}</h1>
-            <span class="rounded-full bg-primary-light px-3 py-0.5 text-sm font-semibold">
-              {{ data.wadah.jenis_wadah === 'KOLAM' ? 'Kolam' : 'Akuarium' }}
-            </span>
-          </div>
-          <p v-if="data.hewan[0]" class="mt-1 text-text-muted">Tujuan: {{ formatTujuan(data.hewan[0].tujuan) }}</p>
-        </div>
-        <div class="flex gap-2">
-          <RouterLink :to="`/wadah/${data.wadah.id_wadah}/edit`"
-            class="rounded-lg border border-primary px-5 py-2.5 font-semibold text-primary">Edit</RouterLink>
-          <button class="rounded-lg border border-error px-5 py-2.5 font-semibold text-error"
-            @click="konfirmasiHapus = true">Hapus</button>
-          <button class="rounded-lg bg-primary px-5 py-2.5 font-semibold text-white"
-            @click="bukaDenganWadahAktif('/chatbot')">Chat</button>
-        </div>
-      </div>
+      <EmptyState v-if="pesanError" ekspresi="bingung" judul="Waduh, detail wadah gagal dimuat" :pesan="pesanError" />
+      <p v-else-if="!data" class="text-text-muted">Memuat detail wadah...</p>
 
-      <div class="mt-6 grid gap-5 lg:grid-cols-2">
-        <div class="rounded-xl border border-border bg-white p-6">
+      <!-- 1 kolom di HP, 2 kolom di laptop, 4 kolom di monitor lebar (tidak ada sisi kanan kosong) -->
+      <div v-else class="grid gap-4 sm:gap-5 lg:grid-cols-2 2xl:grid-cols-4">
+        <div class="rounded-xl border border-border p-5">
           <h2 class="text-lg font-semibold">Data wadah</h2>
-          <dl class="mt-4 grid grid-cols-[8rem_1fr] gap-y-3">
+          <dl class="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-3">
             <dt class="text-text-muted">Jenis</dt>
             <dd>{{ data.wadah.jenis_wadah === 'KOLAM' ? 'Kolam' : 'Akuarium' }}</dd>
             <dt class="text-text-muted">Volume</dt>
             <dd>{{ Number(data.wadah.volume).toLocaleString('id-ID') }} liter</dd>
             <template v-for="h in data.hewan" :key="h.id_hewan">
               <dt class="text-text-muted">Hewan</dt>
-              <dd>{{ h.jenis_hewan }}</dd>
+              <dd class="break-words">{{ h.jenis_hewan }}</dd>
               <dt class="text-text-muted">Jumlah</dt>
               <dd>{{ h.jumlah }} ekor</dd>
               <dt class="text-text-muted">Tujuan</dt>
@@ -101,60 +104,47 @@ const formatAngka = (n) => (n == null ? '-' : Number(n).toLocaleString('id-ID', 
           </dl>
         </div>
 
-        <div class="rounded-xl border border-border bg-white p-6">
+        <div class="rounded-xl border border-border p-5">
           <h2 class="text-lg font-semibold">Parameter air</h2>
-          <div v-if="data.parameterAir" class="mt-4 grid grid-cols-2">
+          <div v-if="data.parameterAir" class="mt-4 grid grid-cols-2 gap-4">
             <div>
               <p class="text-text-muted">Suhu</p>
-              <p class="text-4xl font-bold">{{ formatAngka(data.parameterAir.suhu) }}°C</p>
+              <p class="text-3xl font-bold sm:text-4xl">{{ formatAngka(data.parameterAir.suhu) }}°C</p>
             </div>
             <div>
               <p class="text-text-muted">pH</p>
-              <p class="text-4xl font-bold">{{ formatAngka(data.parameterAir.ph) }}</p>
+              <p class="text-3xl font-bold sm:text-4xl">{{ formatAngka(data.parameterAir.ph) }}</p>
             </div>
-            <p class="col-span-2 mt-4 text-sm text-text-muted">
+            <p class="col-span-2 text-sm text-text-muted">
               Dicatat {{ new Date(data.parameterAir.tanggal_catat).toLocaleDateString('id-ID', { dateStyle: 'long' }) }}
             </p>
           </div>
           <p v-else class="mt-4 text-text-muted">Parameter air belum dicatat.</p>
         </div>
-      </div>
 
-      <div class="mt-5 grid gap-5 lg:grid-cols-2">
-        <div class="flex items-center justify-between gap-4 rounded-xl border border-border bg-white p-6">
+        <div class="flex flex-col gap-4 rounded-xl border border-border p-5">
           <div>
-            <p class="font-semibold">Tanya AI tentang {{ data.wadah.nama_wadah }}</p>
-            <p class="text-text-muted">AI sudah tahu data wadah ini, tinggal bertanya</p>
+            <h2 class="text-lg font-semibold">Tanya AI tentang {{ data.wadah.nama_wadah }}</h2>
+            <p class="mt-1 text-text-muted">AI sudah tahu data wadah ini, tinggal bertanya</p>
           </div>
-          <button class="shrink-0 rounded-lg border border-primary px-5 py-2 font-semibold text-primary"
+          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold border border-primary text-primary hover:bg-primary-light/30 mt-auto w-full sm:w-auto sm:self-start"
             @click="bukaDenganWadahAktif('/chatbot')">Buka chat</button>
         </div>
-        <div class="flex items-center justify-between gap-4 rounded-xl border border-border bg-white p-6">
+        <div class="flex flex-col gap-4 rounded-xl border border-border p-5">
           <div>
-            <p class="font-semibold">Analisis foto {{ data.wadah.nama_wadah }}</p>
-            <p class="text-text-muted">Unggah foto hewan atau wadah untuk dianalisis</p>
+            <h2 class="text-lg font-semibold">Analisis foto {{ data.wadah.nama_wadah }}</h2>
+            <p class="mt-1 text-text-muted">Unggah foto hewan atau wadah untuk dianalisis</p>
           </div>
-          <button class="shrink-0 rounded-lg border border-primary px-5 py-2 font-semibold text-primary"
+          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold border border-primary text-primary hover:bg-primary-light/30 mt-auto w-full sm:w-auto sm:self-start"
             @click="bukaDenganWadahAktif('/analisis-foto')">Unggah foto</button>
         </div>
       </div>
-    </template>
+    </PageCard>
 
     <!-- Dialog konfirmasi hapus wadah (UC-09) -->
-    <div v-if="konfirmasiHapus" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div class="w-full max-w-md rounded-xl bg-white p-6">
-        <h2 class="text-lg font-semibold">Hapus wadah "{{ data.wadah.nama_wadah }}"?</h2>
-        <p class="mt-2 text-text-muted">
-          Data hewan, parameter air, riwayat chat, dan analisis foto wadah ini juga akan terhapus dan tidak bisa dikembalikan.
-        </p>
-        <p v-if="pesanErrorHapus" class="mt-4 rounded-lg bg-error/10 px-4 py-2 text-sm text-error">{{ pesanErrorHapus }}</p>
-        <div class="mt-6 flex justify-end gap-3">
-          <button class="rounded-lg border border-border px-5 py-2.5 font-semibold" :disabled="menghapus"
-            @click="konfirmasiHapus = false">Batal</button>
-          <button class="rounded-lg bg-error px-5 py-2.5 font-semibold text-white disabled:opacity-60" :disabled="menghapus"
-            @click="hapusWadah">{{ menghapus ? 'Menghapus...' : 'Ya, hapus' }}</button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog v-if="konfirmasiHapus" :judul="`Hapus wadah &quot;${data.wadah.nama_wadah}&quot;?`"
+      pesan="Data hewan, parameter air, riwayat chat, dan analisis foto wadah ini juga akan terhapus dan tidak bisa dikembalikan."
+      :memproses="menghapus" :pesan-error="pesanErrorHapus"
+      @batal="konfirmasiHapus = false" @setuju="hapusWadah" />
   </AppLayout>
 </template>
