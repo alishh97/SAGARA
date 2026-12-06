@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
+import PesanError from '@/components/PesanError.vue'
 
 const router = useRouter()
 const adminStore = useAdminStore()
@@ -37,15 +38,15 @@ async function masuk() {
       <h1 class="mt-2 text-2xl font-bold">Login Admin</h1>
       <p class="mt-1 text-sm text-text-muted">Khusus pengelola aplikasi</p>
 
-      <label class="mt-6 block text-sm font-semibold">Email</label>
-      <input v-model="email" type="email" placeholder="admin@email.com"
+      <label for="email-admin" class="mt-6 block text-sm font-semibold">Email</label>
+      <input id="email-admin" v-model="email" type="email" autocomplete="email" placeholder="admin@email.com"
         class="mt-2 w-full rounded-lg border border-border bg-white px-4 py-3 outline-none focus:border-primary" />
 
-      <label class="mt-5 block text-sm font-semibold">Kata sandi</label>
-      <input v-model="kataSandi" type="password" placeholder="Kata sandi admin"
+      <label for="sandi-admin" class="mt-5 block text-sm font-semibold">Kata sandi</label>
+      <input id="sandi-admin" v-model="kataSandi" type="password" autocomplete="current-password" placeholder="Kata sandi admin"
         class="mt-2 w-full rounded-lg border border-border bg-white px-4 py-3 outline-none focus:border-primary" />
 
-      <p v-if="pesanError" class="mt-4 rounded-lg bg-error/10 px-4 py-2 text-sm text-error">{{ pesanError }}</p>
+      <PesanError v-if="pesanError" :pesan="pesanError" class="mt-4" />
 
       <button type="submit" :disabled="memuat"
         class="mt-6 w-full rounded-lg bg-primary py-3 font-semibold text-white disabled:opacity-60">
