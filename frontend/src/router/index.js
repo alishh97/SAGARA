@@ -62,6 +62,8 @@ router.beforeEach((to) => {
   // Halaman publik (Beranda) boleh dibuka siapa saja
   if (to.meta.publik) return
   const auth = useAuthStore()
+  // Yang sudah login tidak perlu membuka halaman login/registrasi lagi
+  if (to.meta.tamu && auth.sudahLogin) return '/dashboard'
   if (!to.meta.tamu && !auth.sudahLogin) return '/login'
 })
 
