@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { PAKET } = require('../config/paket');
 
 // EmailService (SDD): pengiriman email lewat SMTP. Kredensial hanya dibaca dari .env.
 // Port 465 memakai SSL langsung; port lain (mis. 587) memakai STARTTLS.
@@ -48,4 +49,68 @@ async function kirimTautanReset(email, token) {
   });
 }
 
-module.exports = { kirimTautanReset };
+// Nama pengguna berasal dari input bebas, jadi di-escape sebelum masuk ke HTML email
+function escapeHtml(teks) {
+  return String(teks).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+const formatRupiah = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
+// Tanggal selalu ditampilkan dalam WITA, walaupun server/container berjalan di UTC
+const formatTanggal = (t) =>
+  new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' });
+
+// RF-18: kirim bukti pembayaran langganan yang berhasil.
+// data: { nama, orderId, paket (kode), nominal, tanggalBayar, tanggalBerakhir }
+async function kirimBuktiPembayaran(email, data) {
+  const namaPaket = PAKET[data.paket] ? PAKET[data.paket].nama : data.paket;
+  const tautan = `${process.env.APP_URL}/langganan`;
+  const baris = [
+    ['Order ID', data.orderId],
+    ['Paket', namaPaket],
+    ['Nominal', formatRupiah(data.nominal)],
+    ['Tanggal bayar', formatTanggal(data.tanggalBayar)],
+    ['Berlaku sampai', formatTanggal(data.tanggalBerakhir)],
+  ];
+  const catatanSandbox = 'Catatan: transaksi ini dilakukan dalam mode uji coba (sandbox), tidak ada dana sungguhan yang ditarik.';
+
+  const teks = [
+    `Halo ${data.nama},`,
+    '',
+    'Pembayaran berhasil. Berikut bukti pembayaran langganan SAGARA Anda:',
+    '',
+    ...baris.map(([label, nilai]) => `${label}: ${nilai}`),
+    '',
+    `Lihat status langganan Anda di: ${tautan}`,
+    '',
+    catatanSandbox,
+    '',
+    'Salam,',
+    'Tim SAGARA',
+  ].join('\n');
+
+  const html = `
+    <p>Halo ${escapeHtml(data.nama)},</p>
+    <h2 style="margin:0 0 12px">Pembayaran berhasil</h2>
+    <p>Berikut bukti pembayaran langganan SAGARA Anda:</p>
+    <table cellpadding="6" style="border-collapse:collapse">
+      ${baris
+        .map(
+          ([label, nilai]) =>
+            `<tr><td style="border:1px solid #ddd"><strong>${label}</strong></td><td style="border:1px solid #ddd">${escapeHtml(nilai)}</td></tr>`
+        )
+        .join('')}
+    </table>
+    <p><a href="${tautan}">Lihat status langganan</a></p>
+    <p style="color:#666;font-size:13px">${catatanSandbox}</p>
+    <p>Salam,<br>Tim SAGARA</p>`;
+
+  await buatTransporter().sendMail({
+    from: `"SAGARA" <${process.env.SMTP_USER}>`,
+    to: email,
+    subject: `Bukti pembayaran langganan SAGARA (${data.orderId})`,
+    text: teks,
+    html,
+  });
+}
+
+module.exports = { kirimTautanReset, kirimBuktiPembayaran };

@@ -4,6 +4,7 @@ const { periksaKuotaWadah } = require('./wadahController');
 const { hitungChatHariIni } = require('./chatController');
 const { hitungFotoHariIni } = require('./analisisFotoController');
 const pembayaran = require('../services/paymentGatewayService');
+const { kirimBuktiPembayaran } = require('../services/emailService');
 
 const URUTAN_PAKET = ['GRATIS', 'HOBI', 'PEMBUDIDAYA'];
 
@@ -71,6 +72,27 @@ async function mulaiUpgrade(req, res) {
   }
 }
 
+// RF-18: kirim bukti pembayaran lewat email. Data dibaca ulang dari database setelah COMMIT,
+// supaya tanggal yang dikirim sama persis dengan yang tersimpan.
+async function kirimEmailBuktiPembayaran(orderId) {
+  const hasil = await pool.query(
+    `SELECT p.email, p.nama, l.order_id, l.paket, l.nominal, l.tanggal_mulai, l.tanggal_berakhir
+     FROM langganan l JOIN pengguna p ON p.id_pengguna = l.id_pengguna
+     WHERE l.order_id = $1`,
+    [orderId]
+  );
+  const d = hasil.rows[0];
+  if (!d) return;
+  await kirimBuktiPembayaran(d.email, {
+    nama: d.nama,
+    orderId: d.order_id,
+    paket: d.paket,
+    nominal: d.nominal,
+    tanggalBayar: d.tanggal_mulai,
+    tanggalBerakhir: d.tanggal_berakhir,
+  });
+}
+
 // Memproses status pembayaran. Hanya diproses sekali: transaksi yang sudah SUKSES/GAGAL tidak diubah lagi.
 async function prosesStatus(orderId, statusBaru) {
   const client = await pool.connect();
@@ -109,6 +131,13 @@ async function prosesStatus(orderId, statusBaru) {
       await client.query("UPDATE langganan SET status_pembayaran = 'GAGAL' WHERE order_id = $1", [orderId]);
     }
     await client.query('COMMIT');
+    // Setelah COMMIT dan tanpa await: kegagalan email tidak membatalkan transaksi atau mengubah respons.
+    // Tidak terkirim dua kali karena transaksi selain MENUNGGU sudah return sebelum sampai sini.
+    if (statusBaru === 'SUKSES') {
+      kirimEmailBuktiPembayaran(orderId).catch((err) =>
+        console.error('Gagal mengirim email bukti pembayaran:', err.message)
+      );
+    }
     return statusBaru;
   } catch (err) {
     await client.query('ROLLBACK');
