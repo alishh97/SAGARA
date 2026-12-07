@@ -60,6 +60,9 @@ async function masuk() {
         <p v-if="route.query.terdaftar" class="mt-4 rounded-lg bg-success/10 px-4 py-2 text-sm text-success">
           Registrasi berhasil, silakan masuk
         </p>
+        <p v-if="route.query.reset" class="mt-4 rounded-lg bg-success/10 px-4 py-2 text-sm text-success">
+          Kata sandi berhasil diubah, silakan masuk
+        </p>
 
         <label for="email" class="mt-8 block text-sm font-semibold">Email</label>
         <input id="email" v-model="email" autocomplete="email" type="email" placeholder="nama@email.com"
@@ -68,6 +71,11 @@ async function masuk() {
         <label for="kata-sandi" class="mt-5 block text-sm font-semibold">Kata sandi</label>
         <input id="kata-sandi" v-model="kataSandi" autocomplete="current-password" type="password" placeholder="Masukkan kata sandi"
           class="mt-2 w-full rounded-lg border border-border bg-white px-4 py-3 outline-none focus:border-primary" />
+        <div class="mt-1 text-right">
+          <RouterLink to="/lupa-kata-sandi" class="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">
+            Lupa kata sandi?
+          </RouterLink>
+        </div>
 
         <PesanError v-if="pesanError" :pesan="pesanError" class="mt-4" />
 

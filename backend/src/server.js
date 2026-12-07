@@ -69,6 +69,20 @@ pool
   )
   .catch((err) => console.error('Gagal membuat tabel langganan:', err.message));
 
+// Tabel token reset kata sandi (UC-04): kolom token berisi hash SHA-256, bukan token asli
+pool
+  .query(
+    `CREATE TABLE IF NOT EXISTS token_reset_kata_sandi (
+       id_token SERIAL PRIMARY KEY,
+       id_pengguna INT NOT NULL REFERENCES pengguna(id_pengguna) ON DELETE CASCADE,
+       token VARCHAR(64) NOT NULL,
+       waktu_kedaluwarsa TIMESTAMP NOT NULL,
+       sudah_dipakai BOOLEAN NOT NULL DEFAULT FALSE,
+       dibuat_pada TIMESTAMP DEFAULT NOW()
+     )`
+  )
+  .catch((err) => console.error('Gagal membuat tabel token_reset_kata_sandi:', err.message));
+
 // Membuat akun admin dari .env (ADMIN_EMAIL dan ADMIN_PASSWORD) jika belum ada.
 // Admin dipegang pengembang, jadi tidak ada halaman registrasi admin.
 async function siapkanAdmin() {

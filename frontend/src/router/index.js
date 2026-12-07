@@ -3,6 +3,8 @@ import { useAuthStore } from '@/stores/auth'
 import BerandaView from '@/views/BerandaView.vue'
 import LoginView from '@/views/LoginView.vue'
 import RegistrasiView from '@/views/RegistrasiView.vue'
+import LupaKataSandiView from '@/views/LupaKataSandiView.vue'
+import ResetKataSandiView from '@/views/ResetKataSandiView.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import TambahWadahView from '@/views/TambahWadahView.vue'
 import DetailWadahView from '@/views/DetailWadahView.vue'
@@ -31,6 +33,9 @@ const router = createRouter({
     { path: '/', component: BerandaView, meta: { publik: true } },
     { path: '/login', component: LoginView, meta: { tamu: true } },
     { path: '/registrasi', component: RegistrasiView, meta: { tamu: true } },
+    // UC-04: Reset kata sandi lewat email (tamu: tetap bisa dibuka di mode jelajah)
+    { path: '/lupa-kata-sandi', component: LupaKataSandiView, meta: { tamu: true } },
+    { path: '/reset-kata-sandi', component: ResetKataSandiView, meta: { tamu: true } },
     { path: '/dashboard', component: DashboardView },
     // butuhAkun: di mode tamu (mode jelajah) halaman ini tidak dibuka, diganti modal ajakan daftar
     { path: '/wadah/tambah', component: TambahWadahView, meta: { butuhAkun: true } },

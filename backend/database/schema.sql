@@ -81,3 +81,13 @@ CREATE TABLE IF NOT EXISTS langganan (
   tanggal_berakhir TIMESTAMP,
   dibuat_pada TIMESTAMP DEFAULT NOW()
 );
+
+-- UC-04: token reset kata sandi (kolom token berisi hash SHA-256, bukan token asli)
+CREATE TABLE IF NOT EXISTS token_reset_kata_sandi (
+  id_token SERIAL PRIMARY KEY,
+  id_pengguna INT NOT NULL REFERENCES pengguna(id_pengguna) ON DELETE CASCADE,
+  token VARCHAR(64) NOT NULL,
+  waktu_kedaluwarsa TIMESTAMP NOT NULL,
+  sudah_dipakai BOOLEAN NOT NULL DEFAULT FALSE,
+  dibuat_pada TIMESTAMP DEFAULT NOW()
+);
