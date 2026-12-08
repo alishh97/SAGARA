@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const { PAKET } = require('../config/paket');
+const { ZONA_WAKTU } = require('../config/zonaWaktu');
 
 // EmailService (SDD): pengiriman email lewat SMTP. Kredensial hanya dibaca dari .env.
 // Port 465 memakai SSL langsung; port lain (mis. 587) memakai STARTTLS.
@@ -57,7 +58,7 @@ function escapeHtml(teks) {
 const formatRupiah = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 // Tanggal selalu ditampilkan dalam WITA, walaupun server/container berjalan di UTC
 const formatTanggal = (t) =>
-  new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' });
+  new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_WAKTU });
 
 // RF-18: kirim bukti pembayaran langganan yang berhasil.
 // data: { nama, orderId, paket (kode), nominal, tanggalBayar, tanggalBerakhir }

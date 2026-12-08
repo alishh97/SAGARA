@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const { ZONA_WAKTU } = require('../config/zonaWaktu');
 
 // UC-20: Login Admin
 async function loginAdmin(req, res) {
@@ -60,7 +61,7 @@ async function daftarPengguna(req, res) {
   }
 }
 
-// Rentang waktu statistik: hari ini, 7 hari terakhir, atau 30 hari terakhir
+// Rentang waktu statistik: hari ini, 7 hari terakhir, atau 30 hari terakhir (batas hari mengikuti WITA)
 const RENTANG_HARI = { harian: 1, mingguan: 7, bulanan: 30 };
 
 // UC-23: Melihat Statistik Penggunaan AI (termasuk jumlah token)
@@ -79,8 +80,8 @@ async function statistikAI(req, res) {
          COALESCE(SUM(jumlah_token) FILTER (WHERE jenis_layanan = 'ANALISIS_FOTO'), 0) AS token_foto,
          COUNT(DISTINCT id_pengguna) AS pengguna_aktif
        FROM log_penggunaan_ai
-       WHERE waktu::date > CURRENT_DATE - $1::int`,
-      [jumlahHari]
+       WHERE (waktu::timestamptz AT TIME ZONE $2)::date > (NOW() AT TIME ZONE $2)::date - $1::int`,
+      [jumlahHari, ZONA_WAKTU]
     );
 
     // Rincian per hari (hari tanpa aktivitas tetap ditampilkan dengan nilai 0)
@@ -89,11 +90,11 @@ async function statistikAI(req, res) {
               COUNT(l.*) FILTER (WHERE l.jenis_layanan = 'CHATBOT' AND l.status = 'BERHASIL') AS chat,
               COUNT(l.*) FILTER (WHERE l.jenis_layanan = 'ANALISIS_FOTO' AND l.status = 'BERHASIL') AS foto,
               COALESCE(SUM(l.jumlah_token), 0) AS token
-       FROM generate_series(CURRENT_DATE - ($1::int - 1), CURRENT_DATE, interval '1 day') AS h(tanggal)
-       LEFT JOIN log_penggunaan_ai l ON l.waktu::date = h.tanggal::date
+       FROM generate_series((NOW() AT TIME ZONE $2)::date - ($1::int - 1), (NOW() AT TIME ZONE $2)::date, interval '1 day') AS h(tanggal)
+       LEFT JOIN log_penggunaan_ai l ON (l.waktu::timestamptz AT TIME ZONE $2)::date = h.tanggal::date
        GROUP BY h.tanggal
        ORDER BY h.tanggal`,
-      [jumlahHari]
+      [jumlahHari, ZONA_WAKTU]
     );
 
     const t = total.rows[0];

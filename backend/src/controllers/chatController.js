@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { ZONA_WAKTU } = require('../config/zonaWaktu');
 const { kirimPromptChat } = require('../services/geminiAPIService');
 
 // Batas chat per hari (SRS Tabel 2.1). Akun premium nanti dibaca dari paket di tabel Langganan.
@@ -26,8 +27,9 @@ async function hitungChatHariIni(idPengguna) {
   const hasil = await pool.query(
     `SELECT COUNT(*) FROM log_penggunaan_ai
      WHERE id_pengguna = $1 AND jenis_layanan = 'CHATBOT'
-       AND status = 'BERHASIL' AND waktu::date = CURRENT_DATE`,
-    [idPengguna]
+       AND status = 'BERHASIL'
+       AND (waktu::timestamptz AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date`,
+    [idPengguna, ZONA_WAKTU]
   );
   return Number(hasil.rows[0].count);
 }
